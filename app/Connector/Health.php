@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Connector;
+
+use App\Models\ConnectorEvent;
+use App\Models\Mapping;
+use App\Models\Pairing;
+use Illuminate\Support\Carbon;
+use Throwable;
+
+/**
+ * How the connector is doing: for the Health page, connector:check and GET /api/v1/health.
+ */
+class Health
+{
+    public static function report(bool $withCms = true): array
+    {
+        $pairing = Pairing::current();
+        $last = Settings::get('last_contact_at') ? Carbon::parse(Settings::get('last_contact_at')) : null;
+
+        $cmsProblem = $withCms ? Cms::problem() : null;
+        $grants = null;
+        $missingTables = [];
+        if ($withCms && ! $cmsProblem) {
+            $missingTables = Cms::missingTables();
+            try {
+                $grants = Cms::grants();
+            } catch (Throwable $e) {
+                $cmsProblem = 'Cannot read the permissions: '.Cms::clean($e->getMessage());
+            }
+        }
+
+        $online = $pairing && $last && $last->gt(now()->subMinutes(max(15, config('connector.pull_every_minutes') * 3)));
+
+        $warnings = [];
+        if (! Settings::locationCode()) {
+            $warnings[] = 'No location code yet: run php artisan connector:install';
+        }
+        if (! Settings::cmsUserId()) {
+            $warnings[] = 'The "Dispatch System" user of the CMS is not set: run php artisan connector:install';
+        }
+        if (! $pairing) {
+            $warnings[] = 'Not paired with Dispatch System yet (Pairing and tokens → New pairing code)';
+        }
+        if ($cmsProblem) {
+            $warnings[] = 'CMS database: '.$cmsProblem;
+        }
+        if ($missingTables) {
+            $warnings[] = 'Missing tables in the CMS: '.implode(', ', $missingTables);
+        }
+        if ($grants && $grants->missing()) {
+            $warnings[] = 'The MySQL user needs: '.implode(', ', $grants->missing()).' (php artisan connector:grants)';
+        }
+        if ($grants && $grants->extra()) {
+            $warnings[] = 'The MySQL user may do more than needed: '.implode(', ', array_slice($grants->extra(), 0, 6));
+        }
+        if ($grants && $grants->checked() && Settings::on('allow_delete') && ! $grants->can('DELETE', 'invoicestatuses')) {
+            $warnings[] = 'No DELETE on invoicestatuses: an undone status adds a row with the right status instead of removing the wrong one (php artisan connector:grants)';
+        }
+        if (Settings::on('ip_lock') && ! config('connector.allowed_ips')) {
+            $warnings[] = "\"Only accept Dispatch System's IP\" is on, but DISPATCH_ALLOWED_IPS in .env is empty (no IP lock yet)";
+        }
+        if (config('connector.mode') === 'pull' && Settings::get('last_pull_error')) {
+            $warnings[] = 'Last pull failed: '.Settings::get('last_pull_error');
+        }
+
+        $waiting = ConnectorEvent::query()->whereIn('result', ConnectorEvent::WAITING)
+            ->selectRaw('result, count(*) as n')->groupBy('result')->pluck('n', 'result')->map(fn ($n) => (int) $n)->all();
+
+        return [
+            'ok' => ! $cmsProblem && ! $missingTables && (! $grants || ! $grants->missing()) && Settings::locationCode() && Settings::cmsUserId(),
+            'online' => (bool) $online,
+            'status' => ! $pairing ? 'Not paired' : ($online ? 'Online' : ($last ? 'No contact for '.$last->diffForHumans(null, true) : 'Waiting for Dispatch System')),
+            'version' => config('connector.version'),
+            'mode' => config('connector.mode') === 'pull' ? 'pull' : 'push',
+            'mode_text' => config('connector.mode') === 'pull' ? 'Pull (every '.config('connector.pull_every_minutes').' min)' : 'Push (HTTPS)',
+            'location' => ['code' => Settings::locationCode(), 'name' => Settings::get('location_name')],
+            'cms' => [
+                'ok' => $withCms ? ! $cmsProblem : null,
+                'problem' => $cmsProblem,
+                'database' => config('database.connections.cms.database'),
+                'user' => config('database.connections.cms.username'),
+                'dispatch_user' => Settings::get('cms_user_name'),
+                'permissions' => $grants?->summary(),
+            ],
+            'paired' => $pairing ? [
+                'with' => $pairing->dispatch_url, 'since' => $pairing->created_at?->toIso8601String(),
+                'last_used' => $pairing->last_used_at?->toIso8601String(),
+            ] : null,
+            'rows_today' => ConnectorEvent::query()->where('result', 'saved')->where('written_at', '>=', now()->startOfDay())->count(),
+            'last_received' => $last?->toIso8601String(),
+            'last_received_text' => $last ? $last->diffForHumans() : 'never',
+            'mapping_rows' => Mapping::query()->count(),
+            'waiting' => $waiting,
+            'warnings' => $warnings,
+            'time' => now()->toIso8601String(),
+        ];
+    }
+}
