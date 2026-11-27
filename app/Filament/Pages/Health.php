@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Connector\Explain;
 use App\Connector\Health as HealthReport;
 use Filament\Pages\Dashboard;
 use Filament\Support\Icons\Heroicon;
@@ -18,6 +19,18 @@ class Health extends Dashboard
     protected static ?int $navigationSort = 1;
 
     protected string $view = 'filament.pages.health';
+
+    /** AI answers for the warnings, by their text. */
+    public array $answers = [];
+
+    public function explain(int $i): void
+    {
+        $w = HealthReport::report()['warnings'][$i] ?? null;
+        if ($w === null) {
+            return;
+        }
+        $this->answers[md5($w)] = Explain::ask('health', $w);
+    }
 
     protected function getViewData(): array
     {

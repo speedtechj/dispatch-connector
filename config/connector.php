@@ -8,7 +8,7 @@
 
 return [
 
-    'version' => '2.1.0',
+    'version' => '2.2.0',
 
     // push: Dispatch System sends each event here (HTTPS + token + signature).
     // pull: this connector asks Dispatch System for new events every few minutes.
@@ -31,6 +31,11 @@ return [
     // Stop working on a batch after this many seconds; the rest is answered "busy"
     // and Dispatch System sends it again (stays under PHP's 30 s limit on Plesk).
     'time_budget_seconds' => (float) env('CONNECTOR_TIME_BUDGET', 20),
+
+    // Housekeeping (every night): how long the connector keeps its own history.
+    'keep_audit_days' => (int) env('CONNECTOR_KEEP_AUDIT_DAYS', 730),
+    'slim_events_after_days' => 90,
+    'keep_events_days' => 730,
 
     // A box is written by one request at a time; another waits up to this long.
     'box_lock_wait_seconds' => 10,

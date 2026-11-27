@@ -65,6 +65,17 @@ class Health
         if (! Settings::get('setup_done_at') && User::query()->exists() && ! Settings::locationCode()) {
             $warnings[] = 'Setup is not finished: php artisan connector:setup-link';
         }
+        $min = (string) Settings::get('dispatch_min_version');
+        $latest = (string) Settings::get('dispatch_latest_version');
+        if ($min !== '' && version_compare(config('connector.version'), $min, '<')) {
+            $warnings[] = "Update needed: Dispatch System expects connector $min or newer (this is ".config('connector.version').'). Deploy the latest code in Plesk.';
+        } elseif ($latest !== '' && version_compare(config('connector.version'), $latest, '<')) {
+            $warnings[] = "A newer connector is out ($latest). Deploy it in Plesk when you can.";
+        }
+        $backup = Settings::get('last_backup_at');
+        if (config('database.default') === 'sqlite' && (! $backup || Carbon::parse($backup)->lt(now()->subDays(2))) && Settings::get('setup_done_at')) {
+            $warnings[] = 'No backup of the connector database in 2 days: is Scheduled Tasks on in Plesk (Laravel Toolkit)?';
+        }
         if (Settings::on('ip_lock') && ! config('connector.allowed_ips')) {
             $warnings[] = "\"Only accept Dispatch System's IP\" is on, but DISPATCH_ALLOWED_IPS in .env is empty (no IP lock yet)";
         }
@@ -100,6 +111,8 @@ class Health
             'last_received_text' => $last ? $last->diffForHumans() : 'never',
             'mapping_rows' => Mapping::query()->count(),
             'waiting' => $waiting,
+            'last_backup' => $backup ? Carbon::parse($backup)->diffForHumans().' · '.number_format(((int) Settings::get('last_backup_size')) / 1024).' KB' : 'not yet',
+            'explain' => Explain::available(),
             'speed_ms' => ($avg = ConnectorEvent::query()->whereNotNull('took_ms')->latest('id')->limit(200)->pluck('took_ms')->avg()) === null ? null : round($avg, 1),
             'warnings' => $warnings,
             'time' => now()->toIso8601String(),

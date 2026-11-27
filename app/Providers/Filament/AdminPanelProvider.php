@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\AuditLogPage;
+use App\Filament\Pages\BoxLookupPage;
 use App\Filament\Pages\Health;
 use App\Filament\Pages\PairingPage;
 use App\Filament\Pages\SettingsPage;
@@ -43,7 +44,7 @@ class AdminPanelProvider extends PanelProvider
                 'success' => Color::hex('#17895e'),
                 'danger' => Color::hex('#d64236'),
             ])
-            ->pages([Health::class, AuditLogPage::class, StatusMappingPage::class, PairingPage::class, SettingsPage::class])
+            ->pages([Health::class, BoxLookupPage::class, AuditLogPage::class, StatusMappingPage::class, PairingPage::class, SettingsPage::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Connector\Settings;
 use App\Models\AuditLog;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
@@ -51,6 +52,10 @@ class ConnectorServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('connector:retry')->everyTenMinutes()->withoutOverlapping();
+            $schedule->command('connector:hello')->hourly();
+            $tz = rescue(fn () => Settings::cmsTimezone(), 'UTC', false); // their server's night
+            $schedule->command('connector:backup')->dailyAt('02:50')->timezone($tz);
+            $schedule->command('connector:housekeeping')->dailyAt('03:10')->timezone($tz)->withoutOverlapping();
             if (config('connector.mode') === 'pull') {
                 $every = max(1, min(30, (int) config('connector.pull_every_minutes')));
                 $schedule->command('connector:pull')->cron("*/$every * * * *")->withoutOverlapping();

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Connector\Explain;
 use App\Connector\Settings;
 use App\Models\AuditLog;
 use Filament\Actions\Action;
@@ -26,7 +27,7 @@ class AuditLogPage extends Page implements HasTable
 
     public const KINDS = [
         'event' => 'Event', 'refused' => 'Refused request', 'pairing' => 'Pairing', 'mapping' => 'Mapping',
-        'setting' => 'Settings', 'login' => 'Login', 'install' => 'Install',
+        'setting' => 'Settings', 'login' => 'Login', 'install' => 'Install', 'explain' => 'AI explain',
     ];
 
     protected static ?string $title = 'Audit log';
@@ -35,7 +36,7 @@ class AuditLogPage extends Page implements HasTable
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 3;
 
     protected ?string $subheading = 'Read only: no edit, no delete. Each saved line is also written to their activity_log (the CMS audit they already have).';
 
@@ -71,6 +72,17 @@ class AuditLogPage extends Page implements HasTable
             ->headerActions([
                 Action::make('csv')->label('Export CSV')->icon(Heroicon::OutlinedArrowDownTray)->color('gray')
                     ->action(fn () => $this->csv()),
+            ])
+            ->recordActions([
+                Action::make('explain')->label('Explain')->icon(Heroicon::OutlinedSparkles)->color('gray')->size('sm')
+                    ->visible(fn (AuditLog $r) => Explain::available() && $r->result !== 'saved')
+                    ->modalHeading('✨ Explain')->modalSubmitAction(false)->modalCancelActionLabel('Close')
+                    ->modalContent(function (AuditLog $r) {
+                        $line = trim(implode(' · ', array_filter([$r->invoice ? 'Box '.$r->invoice : null, $r->status, $r->check, self::RESULTS[$r->result] ?? $r->result, $r->message])));
+                        $a = Explain::ask('audit', $line);
+
+                        return view('filament.pages.partials.explain', ['line' => $line, 'answer' => $a]);
+                    }),
             ])
             ->paginated([25, 50, 100])
             ->emptyStateHeading('Nothing yet')

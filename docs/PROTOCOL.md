@@ -46,6 +46,13 @@ X-Connector-Signature: sha256=<hex>
 | GET | /api/connector/v1/events?after=CURSOR&limit=100 | `{events: [...], cursor: "…", more: bool}` |
 | POST | /api/connector/v1/results | body `{results: [...]}` |
 
+Also on Dispatch System (signed the same way, both modes; optional — a 404 just means "not offered"):
+
+| Method | Path | Answer |
+|---|---|---|
+| GET | /api/connector/v1/hello | `{latest_version, min_version, features: {explain: bool}}` (asked every hour) |
+| POST | /api/connector/v1/explain | body `{topic: health|audit, text, version, location_code}` → `{answer}` or `{message}` (AI, with Dispatch System's key and limits) |
+
 ## Event
 
 ```json
