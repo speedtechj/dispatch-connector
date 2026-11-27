@@ -72,6 +72,14 @@ class Health
         } elseif ($latest !== '' && version_compare(config('connector.version'), $latest, '<')) {
             $warnings[] = "A newer connector is out ($latest). Deploy it in Plesk when you can.";
         }
+        $space = Storage::report();
+        if ($space['free'] !== null && $space['free'] < 2 * 1024 ** 3) {
+            $warnings[] = 'Less than 2 GB free on this server ('.Storage::human($space['free']).' left). Storage and archive shows what to remove.';
+        }
+        $used = $space['db'] + $space['backups'] + $space['archives'] + $space['logs'];
+        if ($used > 1024 ** 3) {
+            $warnings[] = 'The connector uses '.Storage::human($used).'. Archive old log lines (Storage and archive) to free space.';
+        }
         $backup = Settings::get('last_backup_at');
         if (config('database.default') === 'sqlite' && (! $backup || Carbon::parse($backup)->lt(now()->subDays(2))) && Settings::get('setup_done_at')) {
             $warnings[] = 'No backup of the connector database in 2 days: is Scheduled Tasks on in Plesk (Laravel Toolkit)?';

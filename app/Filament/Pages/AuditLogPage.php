@@ -29,7 +29,7 @@ class AuditLogPage extends Page implements HasTable
 
     public const KINDS = [
         'event' => 'Event', 'refused' => 'Refused request', 'pairing' => 'Pairing', 'mapping' => 'Mapping',
-        'setting' => 'Settings', 'login' => 'Login', 'install' => 'Install', 'explain' => 'AI explain',
+        'setting' => 'Settings', 'login' => 'Login', 'install' => 'Install', 'explain' => 'AI explain', 'archive' => 'Archive',
     ];
 
     protected static ?string $title = 'Audit log';

@@ -82,20 +82,23 @@ class ConnectorExtrasTest extends TestCase
         config(['database.connections.backup_test' => ['driver' => 'sqlite', 'database' => $file, 'prefix' => '']]);
         $this->artisan('migrate', ['--force' => true, '--database' => 'backup_test']);
         config(['database.default' => 'backup_test']);
+        $this->app->useStoragePath($tmpStorage = sys_get_temp_dir().'/conn-storage-'.uniqid()); // never the real backups
         $dir = storage_path('app/backups');
         File::ensureDirectoryExists($dir);
         foreach (range(1, 8) as $d) {
             touch($dir.'/connector-2020-01-0'.min($d, 9).'.sqlite');
         }
 
-        $this->artisan('connector:backup')->expectsOutputToContain('Copied to storage/app/backups/connector-'.now()->format('Y-m-d').'.sqlite')->assertSuccessful();
-        $this->assertCount(7, File::glob($dir.'/connector-*.sqlite'));
-        $this->assertFileExists($dir.'/connector-'.now()->format('Y-m-d').'.sqlite');
-
-        config(['database.default' => 'sqlite']);
-        DB::purge('backup_test');
-        File::deleteDirectory($dir);
-        @unlink($file);
+        try {
+            $this->artisan('connector:backup')->expectsOutputToContain('Copied to storage/app/backups/connector-'.now()->format('Y-m-d').'.sqlite.gz')->assertSuccessful();
+            $this->assertCount(7, File::glob($dir.'/connector-*.sqlite*'));
+            $this->assertFileExists($dir.'/connector-'.now()->format('Y-m-d').'.sqlite.gz');
+        } finally {
+            config(['database.default' => 'sqlite']);
+            DB::purge('backup_test');
+            File::deleteDirectory($tmpStorage);
+            @unlink($file);
+        }
     }
 
     public function test_hello_turns_on_explain_and_warns_about_an_old_version(): void

@@ -2,12 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Connector\Archiver;
+use App\Connector\Settings;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Keeps the connector's SQLite small (runs every night):
- *  - audit log lines older than 2 years are removed (the only time lines go away)
+ *  - audit log lines older than the "keep" choice (2 years by default) are removed
+ *    (archive them first in Storage and archive to keep them)
  *  - events older than 90 days keep only id, code, box and time (not the whole message)
  *  - events older than 2 years are removed
  *  - SQLite is tidied (optimize; vacuum on Sundays)
@@ -20,7 +23,7 @@ class ConnectorHousekeeping extends Command
 
     public function handle(): int
     {
-        $keepAudit = (int) config('connector.keep_audit_days', 730);
+        $keepAudit = (int) (Settings::get('keep_audit_days') ?: config('connector.keep_audit_days', 730));
         $slimAfter = (int) config('connector.slim_events_after_days', 90);
         $keepEvents = (int) config('connector.keep_events_days', 730);
 
@@ -46,7 +49,9 @@ class ConnectorHousekeeping extends Command
             }
         }
 
-        $this->line("Removed $audit audit line(s) and $events event(s) older than the limits; slimmed $slim old event(s).");
+        $files = Archiver::cleanup();
+
+        $this->line("Removed $audit audit line(s) and $events event(s) older than the limits; slimmed $slim old event(s).".($files ? " Removed $files old archive file(s) from the server." : ''));
 
         return self::SUCCESS;
     }

@@ -41,6 +41,16 @@ class ConnectorServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // One log file a day, kept N days (Storage and archive → Backups → Keep), unless .env asks otherwise.
+        if (env('LOG_STACK', 'single') === 'single') {
+            config([
+                'logging.channels.stack.channels' => ['daily'],
+                'logging.channels.daily.days' => (int) rescue(fn () => Settings::get('keep_log_days', '14'), 14, false),
+            ]);
+        }
+        // Archive files can be bigger than Livewire's 12 MB default.
+        config(['livewire.temporary_file_upload.rules' => ['required', 'file', 'max:512000']]);
+
         // Plesk: nginx in front of Apache/PHP on the same server.
         TrustProxies::at(['127.0.0.1', '::1']);
 

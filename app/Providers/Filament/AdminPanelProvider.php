@@ -8,6 +8,7 @@ use App\Filament\Pages\Health;
 use App\Filament\Pages\PairingPage;
 use App\Filament\Pages\SettingsPage;
 use App\Filament\Pages\StatusMappingPage;
+use App\Filament\Pages\StoragePage;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -44,7 +45,7 @@ class AdminPanelProvider extends PanelProvider
                 'success' => Color::hex('#17895e'),
                 'danger' => Color::hex('#d64236'),
             ])
-            ->pages([Health::class, BoxLookupPage::class, AuditLogPage::class, StatusMappingPage::class, PairingPage::class, SettingsPage::class])
+            ->pages([Health::class, BoxLookupPage::class, AuditLogPage::class, StatusMappingPage::class, PairingPage::class, StoragePage::class, SettingsPage::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
