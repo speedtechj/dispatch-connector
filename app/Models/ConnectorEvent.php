@@ -18,7 +18,7 @@ class ConnectorEvent extends Model
 
     protected $fillable = [
         'event_id', 'code', 'map_key', 'invoice', 'result', 'message', 'trackstatus_id', 'row_id',
-        'corrects', 'corrected_by', 'via', 'payload', 'attempts', 'happened_at', 'written_at', 'reported_at',
+        'corrects', 'corrected_by', 'via', 'payload', 'attempts', 'happened_at', 'written_at', 'reported_at', 'took_ms',
     ];
 
     protected function casts(): array

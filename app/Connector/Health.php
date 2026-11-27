@@ -5,6 +5,7 @@ namespace App\Connector;
 use App\Models\ConnectorEvent;
 use App\Models\Mapping;
 use App\Models\Pairing;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Throwable;
 
@@ -57,6 +58,13 @@ class Health
         if ($grants && $grants->checked() && Settings::on('allow_delete') && ! $grants->can('DELETE', 'invoicestatuses')) {
             $warnings[] = 'No DELETE on invoicestatuses: an undone status adds a row with the right status instead of removing the wrong one (php artisan connector:grants)';
         }
+        $host = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (config('app.debug') && $host !== '' && ! preg_match('/(\.test|localhost|127\.0\.0\.1)$/', $host)) {
+            $warnings[] = 'APP_DEBUG is on in .env: set APP_DEBUG=false on a live server (errors could show details)';
+        }
+        if (! Settings::get('setup_done_at') && User::query()->exists() && ! Settings::locationCode()) {
+            $warnings[] = 'Setup is not finished: php artisan connector:setup-link';
+        }
         if (Settings::on('ip_lock') && ! config('connector.allowed_ips')) {
             $warnings[] = "\"Only accept Dispatch System's IP\" is on, but DISPATCH_ALLOWED_IPS in .env is empty (no IP lock yet)";
         }
@@ -92,6 +100,7 @@ class Health
             'last_received_text' => $last ? $last->diffForHumans() : 'never',
             'mapping_rows' => Mapping::query()->count(),
             'waiting' => $waiting,
+            'speed_ms' => ($avg = ConnectorEvent::query()->whereNotNull('took_ms')->latest('id')->limit(200)->pluck('took_ms')->avg()) === null ? null : round($avg, 1),
             'warnings' => $warnings,
             'time' => now()->toIso8601String(),
         ];

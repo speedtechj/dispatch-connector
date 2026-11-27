@@ -8,7 +8,7 @@
 
 return [
 
-    'version' => '2.0.0',
+    'version' => '2.1.0',
 
     // push: Dispatch System sends each event here (HTTPS + token + signature).
     // pull: this connector asks Dispatch System for new events every few minutes.
@@ -27,6 +27,13 @@ return [
 
     // The most events in one request.
     'max_batch' => 200,
+
+    // Stop working on a batch after this many seconds; the rest is answered "busy"
+    // and Dispatch System sends it again (stays under PHP's 30 s limit on Plesk).
+    'time_budget_seconds' => (float) env('CONNECTOR_TIME_BUDGET', 20),
+
+    // A box is written by one request at a time; another waits up to this long.
+    'box_lock_wait_seconds' => 10,
 
     // Time zone of the place where the scan happens (date_update in the CMS).
     'event_timezone' => env('CONNECTOR_EVENT_TIMEZONE', 'Asia/Manila'),

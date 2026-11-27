@@ -92,7 +92,14 @@ Lookup order: exact place → any place → their status whose `code` column is 
 | refused | bad event, or another consolidator's location code | fix and send a new event |
 | needs_mapping | no status for this key yet | map it; the connector sends it right after |
 | not_found | box not in their CMS yet | nothing; retried every 10 min for 7 days |
-| failed | database error | nothing; retried |
+| failed | database error, or the box was busy | nothing; retried |
+| busy | not done: the batch hit the time limit (20 s) | send the same event again (nothing stored) |
+
+Overload: one batch at a time per connector (a second one gets `503` with
+`Retry-After: 15`); a batch stops after 20 s and answers the rest `busy`
+(`Retry-After: 10`); one box is written by one request at a time; an event
+older than the newest status Dispatch System already wrote for that box is
+`skipped`, so a late retry never shows as the newest status.
 
 ## What the customer sees
 

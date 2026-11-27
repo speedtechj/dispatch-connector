@@ -5,6 +5,8 @@ namespace App\Connector;
 use App\Models\AuditLog;
 use App\Models\ConnectorEvent;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -91,8 +93,54 @@ class EventProcessor
         return static::run($event, $check)->toResult();
     }
 
-    /** Works on a stored event (first time, retry, or after the mapping changed). */
+    /**
+     * Works on a stored event (first time, retry, or after the mapping changed).
+     * One box is written by one worker at a time (lock), so two scans of the
+     * same box at the same second cannot both add a row.
+     */
     public static function run(ConnectorEvent $ev, string $check = 'retry'): ConnectorEvent
+    {
+        $start = hrtime(true);
+        $lock = Cache::lock('connector:box:'.static::boxKey($ev->invoice), 30);
+
+        try {
+            $lock->block((int) config('connector.box_lock_wait_seconds', 10));
+            $ev = static::work($ev, $check);
+        } catch (LockTimeoutException) {
+            $ev = static::finish($ev, 'failed', 'Busy: this box is being written by another request; tried again later', $check);
+        } finally {
+            $lock->release();
+        }
+
+        $ev->forceFill(['took_ms' => (int) round((hrtime(true) - $start) / 1e6)])->save();
+
+        return $ev;
+    }
+
+    public static function boxKey(string $invoice): string
+    {
+        return ltrim(trim($invoice), '0') ?: '0';
+    }
+
+    /** A newer status of the same box that Dispatch System already wrote (so an older event must not go on top). */
+    protected static function newerSaved(ConnectorEvent $ev): ?ConnectorEvent
+    {
+        if (! $ev->happened_at) {
+            return null;
+        }
+
+        return ConnectorEvent::query()
+            ->whereIn('invoice', Cms::invoiceForms($ev->invoice))
+            ->whereKeyNot($ev->getKey())
+            ->where('result', 'saved')
+            ->whereNull('corrected_by')
+            ->whereNull('corrects')
+            ->where('happened_at', '>', $ev->happened_at)
+            ->orderByDesc('happened_at')
+            ->first();
+    }
+
+    protected static function work(ConnectorEvent $ev, string $check): ConnectorEvent
     {
         $e = $ev->payload;
         $ev->attempts++;
@@ -147,6 +195,13 @@ class EventProcessor
                     return static::finish($ev, 'saved', "Wrong row $removed removed; the box is back to {$status->description}", $check, $status);
                 }
                 $base = $latest ?? $base;
+            }
+
+            // An old event that arrives late (a retry) must not show as the newest status.
+            if (! $orig && ($newer = static::newerSaved($ev))) {
+                $when = $newer->happened_at->setTimezone(config('connector.event_timezone'))->format('M j g:i A');
+
+                return static::finish($ev, 'skipped', "Older than the box's newest status from Dispatch System ({$newer->code} at $when)", $check, $status);
             }
 
             // The box already has this status today (typed by their staff, or sent before): no second row.

@@ -15,6 +15,7 @@ use App\Models\Mapping;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -131,10 +132,35 @@ class ApiController extends Controller
             return response()->json(['message' => 'At most '.config('connector.max_batch').' events per request'], 413);
         }
 
-        $check = (string) $request->attributes->get('check');
-        $results = array_map(fn ($e) => EventProcessor::receive($e, 'push', $check), $events);
+        // One batch at a time: a second batch while one is running is told to come back.
+        $lock = Cache::lock('connector:events', 120);
+        if (! $lock->get()) {
+            return response()->json(['message' => 'Busy with another batch. Send again in a few seconds.'], 503)->header('Retry-After', '15');
+        }
 
-        return response()->json(['results' => $results]);
+        try {
+            $check = (string) $request->attributes->get('check');
+            $start = microtime(true);
+            $budget = (float) config('connector.time_budget_seconds');
+            $busy = 0;
+            $results = [];
+            foreach ($events as $e) {
+                // Stop before PHP's time limit: the rest is answered "busy" and sent again (nothing is stored for them).
+                if (microtime(true) - $start > $budget) {
+                    $busy++;
+                    $results[] = ['id' => is_array($e) && is_string($e['id'] ?? null) ? $e['id'] : null, 'result' => 'busy', 'message' => 'Not done yet: send again'];
+
+                    continue;
+                }
+                $results[] = EventProcessor::receive($e, 'push', $check);
+            }
+        } finally {
+            $lock->release();
+        }
+
+        $res = response()->json(['results' => $results]);
+
+        return $busy ? $res->header('Retry-After', '10') : $res;
     }
 
     /** GET /api/v1/results?since=ISO  → events whose result changed (retries, mapping). */

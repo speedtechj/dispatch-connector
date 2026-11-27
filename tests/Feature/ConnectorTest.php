@@ -13,6 +13,7 @@ use App\Models\Mapping;
 use App\Models\Pairing;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -337,6 +338,57 @@ class ConnectorTest extends TestCase
         $this->assertNull($rows->last()->remarks); // no "mistake", no names for the customer
         $this->assertSame('Correction → Loaded to truck - 2nd attempt #51 (row 3)', AuditLog::query()->where('event_id', $fix['id'])->value('status'));
         $this->assertSame('tapped by mistake', json_decode(DB::connection('cms')->table('activity_log')->latest('id')->value('properties'), true)['dispatch']['reason']);
+    }
+
+    public function test_an_old_event_arriving_late_does_not_show_as_the_newest(): void
+    {
+        $this->pair();
+        $this->map(['ds.delivered' => 15]);
+        $unload = $this->event(['code' => 'ds.unloaded', 'at' => '2026-11-27T08:00:00+08:00']); // not mapped yet: waits
+        $this->signed('POST', '/api/v1/events', ['events' => [$unload]])->assertJsonPath('results.0.result', 'needs_mapping');
+        $this->signed('POST', '/api/v1/events', ['events' => [$this->event(['at' => '2026-11-27T15:00:00+08:00'])]])->assertJsonPath('results.0.result', 'saved');
+
+        // Now Unloaded gets a mapping and is tried again: it is older than Delivered, so no row on top.
+        $this->signed('PUT', '/api/v1/mapping', ['rows' => [['key' => 'ds.unloaded', 'trackstatus_id' => 6], ['key' => 'ds.delivered', 'trackstatus_id' => 15]]])->assertOk();
+        $ev = ConnectorEvent::query()->where('event_id', $unload['id'])->first();
+        $this->assertSame('skipped', $ev->result);
+        $this->assertStringContainsString("Older than the box's newest status", $ev->message);
+        $this->assertSame(15, (int) $this->cmsRows()->last()->trackstatus_id);
+    }
+
+    public function test_one_batch_at_a_time_and_a_time_limit(): void
+    {
+        $this->pair();
+        $this->map(['ds.delivered' => 15]);
+
+        $lock = Cache::lock('connector:events', 60);
+        $lock->get();
+        $this->signed('POST', '/api/v1/events', ['events' => [$this->event()]])->assertStatus(503)->assertHeader('Retry-After', '15');
+        $lock->release();
+
+        config(['connector.time_budget_seconds' => 0]);
+        $ev = $this->event();
+        $this->signed('POST', '/api/v1/events', ['events' => [$ev]])->assertOk()->assertHeader('Retry-After', '10')
+            ->assertJsonPath('results.0.result', 'busy');
+        $this->assertSame(0, ConnectorEvent::query()->count()); // nothing stored: sent again later
+
+        config(['connector.time_budget_seconds' => 20]);
+        $this->signed('POST', '/api/v1/events', ['events' => [$ev]])->assertJsonPath('results.0.result', 'saved');
+        $this->assertNotNull(ConnectorEvent::query()->value('took_ms'));
+    }
+
+    public function test_a_box_being_written_elsewhere_waits_and_is_tried_again(): void
+    {
+        $this->pair();
+        $this->map(['ds.delivered' => 15]);
+        config(['connector.box_lock_wait_seconds' => 0]);
+        $lock = Cache::lock('connector:box:110457', 30);
+        $lock->get();
+        $this->signed('POST', '/api/v1/events', ['events' => [$this->event()]])->assertJsonPath('results.0.result', 'failed');
+        $lock->release();
+
+        $this->artisan('connector:retry')->expectsOutput('Tried 1 waiting event(s), 1 saved.');
+        $this->assertCount(2, $this->cmsRows());
     }
 
     public function test_install_command_sets_location_and_user_and_gives_a_pairing_code(): void

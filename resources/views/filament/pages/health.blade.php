@@ -18,6 +18,7 @@
             <span class="dc-row"><span>CMS database</span><b class="{{ $h['cms']['ok'] ? '' : 'is-bad' }}">{{ $h['cms']['ok'] ? '✓' : '✗' }} {{ $h['cms']['database'] ?: '—' }}</b></span>
             <span class="dc-row"><span>What the database user may do</span><b>{{ $h['cms']['permissions'] ?? '—' }}</b></span>
             <span class="dc-row"><span>Shown in the CMS as</span><b>{{ $h['cms']['dispatch_user'] ?? '—' }}</b></span>
+            <span class="dc-row"><span>Speed (last 200 events)</span><b>{{ $h['speed_ms'] === null ? '—' : $h['speed_ms'].' ms per event' }}</b></span>
             <span class="dc-row"><span>Waiting events</span><b>{{ collect($h['waiting'])->map(fn ($n, $k) => str_replace('_', ' ', $k).' '.$n)->implode(' · ') ?: 'none' }}</b></span>
         </div>
     </div>

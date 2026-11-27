@@ -44,9 +44,10 @@ class ConnectorServiceProvider extends ServiceProvider
         TrustProxies::at(['127.0.0.1', '::1']);
 
         RateLimiter::for('connector', fn (Request $r) => Limit::perMinute(240)->by((string) $r->ip()));
-        RateLimiter::for('connector-pair', fn (Request $r) => Limit::perMinute(10)->by((string) $r->ip()));
+        RateLimiter::for('connector-pair', fn (Request $r) => Limit::perMinute(20)->by((string) $r->ip()));
 
         Route::prefix('api/v1')->middleware('api')->group(base_path('routes/connector.php'));
+        Route::middleware('web')->group(base_path('routes/connector-web.php'));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->command('connector:retry')->everyTenMinutes()->withoutOverlapping();

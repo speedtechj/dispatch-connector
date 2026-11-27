@@ -6,6 +6,7 @@ use App\Connector\Cms;
 use App\Connector\PairingCode;
 use App\Connector\Settings;
 use App\Connector\Signature;
+use App\Models\ConnectorEvent;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -23,11 +24,13 @@ use Illuminate\Support\Str;
  *   php artisan connector:simulate send --invoice=0110457 --code=ds.delivered --twice
  *   php artisan connector:simulate undo --invoice=0110457 --code=ds.load.1
  *   php artisan connector:simulate send --invoice=0110457 --code=ds.delivered --location-code=07
+ *   php artisan connector:simulate load --count=2000 --code=ds.unloaded      (real boxes of the CMS copy)
+ *   php artisan connector:simulate cleanup                                  (removes the rows the test added)
  */
 class ConnectorSimulate extends Command
 {
     protected $signature = 'connector:simulate
-        {action=send : pair | statuses | map | send | undo | rows}
+        {action=send : pair | statuses | map | send | undo | rows | load | cleanup}
         {pairs?* : for map: key=their_status_id (ds.delivered=15)}
         {--invoice= : Their box number}
         {--code=ds.delivered : Our event code}
@@ -39,7 +42,9 @@ class ConnectorSimulate extends Command
         {--location= : Their location column (CAVITE HUB)}
         {--location-code= : Default: this connector\'s code}
         {--twice : Send the same event two times (duplicate test)}
-        {--url= : Connector address (default APP_URL)}';
+        {--url= : Connector address (default APP_URL)}
+        {--count=500 : load: how many boxes}
+        {--batch=200 : load: events per request (like Dispatch System)}';
 
     protected $description = 'LOCAL TEST ONLY: act like Dispatch System and send signed webhooks to this connector';
 
@@ -60,7 +65,9 @@ class ConnectorSimulate extends Command
             'send' => $this->send(),
             'undo' => $this->send(undo: true),
             'rows' => $this->rows((string) $this->option('invoice')),
-            default => $this->bad('Unknown action. Use: pair, statuses, map, send, undo, rows'),
+            'load' => $this->load_test(),
+            'cleanup' => $this->cleanup(),
+            default => $this->bad('Unknown action. Use: pair, statuses, map, send, undo, rows, load, cleanup'),
         };
     }
 
@@ -179,6 +186,65 @@ class ConnectorSimulate extends Command
         $this->save($data);
 
         return $this->rows($invoice);
+    }
+
+    /**
+     * Load test: the newest N boxes of the CMS copy get one event each, sent in
+     * batches like Dispatch System's Outbox (one request at a time).
+     */
+    protected function load_test(): int
+    {
+        $count = max(1, min(10000, (int) $this->option('count')));
+        $batch = max(1, min((int) config('connector.max_batch'), (int) $this->option('batch')));
+        $boxes = Cms::db()->table('invoicestatuses')->select('generated_invoice')->groupBy('generated_invoice')
+            ->orderByRaw('max(id) desc')->limit($count)->pluck('generated_invoice');
+        if ($boxes->isEmpty()) {
+            return $this->bad('No boxes in the CMS copy.');
+        }
+        $this->line("  Sending {$boxes->count()} × {$this->option('code')} in batches of {$batch}…");
+
+        $tally = [];
+        $all = microtime(true);
+        $run = 'load-'.now()->format('His');
+        $boxes->chunk($batch)->values()->each(function ($chunk, $i) use (&$tally, $run) {
+            $events = $chunk->values()->map(fn ($inv, $n) => [
+                'id' => 'sim-'.$run.'-'.$i.'-'.$n, 'code' => $this->option('code'), 'label' => 'Load test',
+                'invoice' => (string) $inv, 'location_code' => Settings::locationCode() ?? '01',
+                'at' => now()->toIso8601String(), 'by' => ['name' => 'Load test', 'role' => 'test'],
+                'location' => $this->option('location'),
+            ])->all();
+            $t = microtime(true);
+            $res = $this->signed('POST', '/api/v1/events', ['events' => $events]);
+            $ms = (int) round((microtime(true) - $t) * 1000);
+            $counts = collect($res?->json('results') ?? [])->countBy('result')->all();
+            foreach ($counts as $k => $n) {
+                $tally[$k] = ($tally[$k] ?? 0) + $n;
+            }
+            $this->line(sprintf('  batch %d · %d events · HTTP %s · %d ms · %s', $i + 1, count($events), $res?->status() ?? '—', $ms,
+                collect($counts)->map(fn ($n, $k) => "$k $n")->implode(', ')));
+        });
+
+        $secs = round(microtime(true) - $all, 1);
+        $this->newLine();
+        $this->info("  Done: {$boxes->count()} events in {$secs} s · ".collect($tally)->map(fn ($n, $k) => "$k $n")->implode(' · '));
+        $this->line('  The test rows are only in this CMS copy. Remove them with: php artisan connector:simulate cleanup');
+
+        return self::SUCCESS;
+    }
+
+    /** Removes from the CMS copy every row that a simulated event added. */
+    protected function cleanup(): int
+    {
+        $userId = Settings::cmsUserId();
+        $events = ConnectorEvent::query()->where('event_id', 'like', 'sim-%')->whereNotNull('row_id')->get();
+        $removed = 0;
+        foreach ($events as $ev) {
+            $removed += $userId && Cms::deleteOwnRow($ev->row_id, $userId) ? 1 : 0;
+            $ev->forceFill(['row_id' => null, 'message' => 'Test row removed (simulate cleanup)'])->save();
+        }
+        $this->info("  Removed $removed test row(s) from the CMS copy.");
+
+        return self::SUCCESS;
     }
 
     /** The newest status rows of a box in the CMS copy (to see what the customer would see). */

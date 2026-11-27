@@ -3,7 +3,9 @@
 namespace App\Filament\Pages;
 
 use App\Connector\Settings;
+use App\Connector\Setup;
 use App\Models\AuditLog;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -20,6 +22,17 @@ class SettingsPage extends Page
     protected static ?int $navigationSort = 5;
 
     protected string $view = 'filament.pages.settings';
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('setup')->label('Run setup again')->icon(Heroicon::OutlinedWrenchScrewdriver)->color('gray')
+                ->requiresConfirmation()
+                ->modalHeading('Open the setup wizard?')
+                ->modalDescription('To change the CMS database, the location code, the "Dispatch System" user or pair again. Nothing changes until you save a step.')
+                ->action(fn () => redirect()->to(Setup::makeLink(request()->root(), Auth::user()->email))),
+        ];
+    }
 
     public function toggle(string $key): void
     {
