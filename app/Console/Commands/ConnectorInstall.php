@@ -195,7 +195,7 @@ class ConnectorInstall extends Command
         $this->newLine();
         $this->line('  Their IT runs this once as the MySQL admin (Plesk: SSH, then <options=bold>plesk db</>):');
         $this->newLine();
-        foreach (explode("\n", Grants::guide((string) config('database.connections.cms.database'), (string) config('database.connections.cms.username'))) as $l) {
+        foreach (explode("\n", Grants::guide((string) config('database.connections.cms.database'), Grants::suggestedUser((string) config('database.connections.cms.username')))) as $l) {
             $this->line("    $l");
         }
         $this->newLine();

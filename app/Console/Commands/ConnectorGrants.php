@@ -14,7 +14,7 @@ class ConnectorGrants extends Command
     public function handle(): int
     {
         $db = (string) config('database.connections.cms.database') ?: 'THEIR_CMS_DATABASE';
-        $user = $this->option('user') ?: (config('database.connections.cms.username') ?: 'dispatch_connector');
+        $user = $this->option('user') ?: Grants::suggestedUser((string) config('database.connections.cms.username'));
 
         $this->line('  On their server: SSH, then <options=bold>plesk db</> (opens MySQL as the admin), then paste:');
         $this->newLine();

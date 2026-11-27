@@ -121,6 +121,10 @@ class EventProcessor
             $date = CarbonImmutable::parse($e['at'])->setTimezone(config('connector.event_timezone'))->toDateString();
             $orig = filled($e['corrects'] ?? null) ? ConnectorEvent::query()->where('event_id', $e['corrects'])->first() : null;
 
+            if ($orig && $orig->corrected_by && $orig->corrected_by !== $ev->event_id) {
+                return static::finish($ev, 'skipped', "Already undone by event {$orig->corrected_by}", $check, $status);
+            }
+
             // Undo: remove our own wrong row (switch on + DELETE allowed), so the
             // customer sees only the right status. Rows of their staff are never touched.
             if ($orig && $orig->row_id && Settings::on('allow_delete')

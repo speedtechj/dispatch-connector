@@ -134,6 +134,14 @@ class Grants
         return preg_match('/^'.$re.'$/i', $db) === 1;
     }
 
+    /** The name for the limited user: never root or an admin name from a test .env. */
+    public static function suggestedUser(string $current): string
+    {
+        $current = trim($current);
+
+        return $current === '' || in_array(strtolower($current), ['root', 'admin', 'admin_cms'], true) ? 'dispatch_connector' : $current;
+    }
+
     /** The commands their IT runs once as the MySQL admin (Plesk: plesk db). */
     public static function guide(string $database, string $user = 'dispatch_connector', string $host = 'localhost'): string
     {

@@ -310,6 +310,11 @@ class ConnectorTest extends TestCase
         $this->assertStringContainsString('removed', AuditLog::query()->where('event_id', $fix['id'])->value('message'));
         $this->assertSame('deleted', DB::connection('cms')->table('activity_log')->latest('id')->value('event'));
 
+        // The same undo again (a second event for the same wrong one): nothing more happens.
+        $again = $this->event(['code' => 'ds.load.1', 'corrects' => $wrong['id']]);
+        $this->signed('POST', '/api/v1/events', ['events' => [$again]])->assertJsonPath('results.0.result', 'skipped');
+        $this->assertCount(2, $this->cmsRows());
+
         // A row typed by their staff is never removed, even if an event points at it.
         $staffRow = DB::connection('cms')->table('invoicestatuses')->where('id', 1)->first();
         $this->assertNotNull($staffRow);
