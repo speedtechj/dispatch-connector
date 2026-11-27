@@ -6,6 +6,7 @@ use App\Connector\Grants;
 use App\Connector\PairingCode;
 use App\Connector\Settings;
 use App\Connector\Signature;
+use App\Filament\Pages\AuditLogPage;
 use App\Filament\Pages\SettingsPage;
 use App\Models\AuditLog;
 use App\Models\ConnectorEvent;
@@ -495,6 +496,23 @@ class ConnectorTest extends TestCase
         Livewire::actingAs($user)->test(SettingsPage::class)->call('toggle', 'allow_create');
         $this->assertTrue(Settings::on('allow_create'));
         $this->assertSame('Let Dispatch System add new statuses: on', AuditLog::query()->where('kind', 'setting')->value('message'));
+    }
+
+    public function test_audit_log_search_and_sort(): void
+    {
+        $this->pair();
+        $this->map(['ds.delivered' => 15]);
+        $this->signed('POST', '/api/v1/events', ['events' => [$this->event()]]);
+        AuditLog::add('event', 'saved', ['invoice' => '0999999', 'status' => 'Old', 'created_at' => now()->subDays(40)]);
+        $user = User::factory()->create();
+
+        $page = Livewire::actingAs($user)->test(AuditLogPage::class);
+        $page->searchTable('0110457')->assertCanSeeTableRecords(AuditLog::query()->where('invoice', '0110457')->get())
+            ->assertCanNotSeeTableRecords(AuditLog::query()->where('invoice', '0999999')->get());
+        $page->searchTable('Juan Dela Cruz')->assertCountTableRecords(1);
+        $page->searchTable(now('America/Edmonton')->subDays(40)->format('M j'))->assertCountTableRecords(1);
+        $page->searchTable('')->sortTable('created_at', 'asc')->assertSuccessful();
+        $page->searchTable('token ✓')->assertCountTableRecords(1);
     }
 
     public function test_audit_log_cannot_be_changed(): void

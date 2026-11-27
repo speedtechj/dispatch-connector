@@ -13,6 +13,8 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Read only: every event, refusal, login and change. */
@@ -48,9 +50,10 @@ class AuditLogPage extends Page implements HasTable
             ->query(AuditLog::query())
             ->defaultSort('id', 'desc')
             ->searchPlaceholder('Box, person, date…')
+            ->splitSearchTerms(false) // "Juan Dela Cruz" and "Nov 27" are one search, not words
             ->columns([
-                TextColumn::make('created_at')->label('Received')->dateTime('M j · g:i A', Settings::cmsTimezone())->sortable(query: fn ($q, $dir) => $q->orderBy('id', $dir))
-                    ->searchable(query: fn ($q, $s) => $q->where('created_at', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $s).'%')),
+                TextColumn::make('created_at')->label('Received')->dateTime('M j · g:i A', Settings::cmsTimezone())->sortable(query: fn (Builder $query, string $direction) => $query->orderBy('id', $direction))
+                    ->searchable(query: fn (Builder $query, string $search) => static::searchDate($query, $search)),
                 TextColumn::make('invoice')->label('Box')->fontFamily('mono')->weight('bold')->placeholder('—')->searchable(),
                 TextColumn::make('status')->label('Status (row)')->wrap()
                     ->state(fn (AuditLog $r) => $r->status ?? (self::KINDS[$r->kind] ?? ucfirst($r->kind)))
@@ -87,6 +90,23 @@ class AuditLogPage extends Page implements HasTable
             ->paginated([25, 50, 100])
             ->emptyStateHeading('Nothing yet')
             ->emptyStateDescription('Events from Dispatch System show here as soon as they arrive.');
+    }
+
+    /** "Nov 27", "2026-11-27", "27/11" find that day (in their time zone); anything else is matched as text. */
+    public static function searchDate(Builder $query, string $search): Builder
+    {
+        $search = trim($search);
+        if (preg_match('/\d/', $search) && preg_match('/^[A-Za-z]{3,9}\.? \d{1,2}$|^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}[\/-]\d{1,2}([\/-]\d{2,4})?$/', $search)) {
+            try {
+                $day = Carbon::parse($search, Settings::cmsTimezone());
+
+                return $query->whereBetween('created_at', [$day->copy()->startOfDay()->utc(), $day->copy()->endOfDay()->utc()]);
+            } catch (\Throwable) {
+                // not a date: fall through
+            }
+        }
+
+        return $query->where('created_at', 'like', '%'.str_replace(['%', '_'], ['\%', '\_'], $search).'%');
     }
 
     public function csv(): StreamedResponse
