@@ -93,7 +93,7 @@ class Cms
             ->orderBy('id')->first();
     }
 
-    public static function createStatus(string $key, string $label, int $userId): int
+    public static function createStatus(?string $key, string $label, int $userId): int
     {
         $now = static::now();
 
@@ -219,13 +219,13 @@ class Cms
         return static::db()->table('invoicestatuses')->where('id', $rowId)->where('user_id', $userId)->delete() === 1;
     }
 
-    public static function addActivity(int $rowId, int $userId, string $description, array $properties, string $event = 'created'): void
+    public static function addActivity(int $rowId, int $userId, string $description, array $properties, string $event = 'created', ?string $subjectType = null): void
     {
         $now = static::now();
         static::db()->table('activity_log')->insert([
             'log_name' => config('connector.activity.log_name'),
             'description' => mb_substr($description, 0, 1000),
-            'subject_type' => config('connector.activity.subject_type'),
+            'subject_type' => $subjectType ?? config('connector.activity.subject_type'),
             'event' => $event,
             'subject_id' => $rowId,
             'causer_type' => config('connector.activity.causer_type'),

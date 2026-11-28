@@ -13,6 +13,7 @@ Route::post('pair', [ApiController::class, 'pair'])->middleware('throttle:connec
 Route::middleware(['throttle:connector', DispatchAuth::class])->group(function () {
     Route::get('health', [ApiController::class, 'health']);
     Route::get('statuses', [ApiController::class, 'statuses']);
+    Route::post('statuses', [ApiController::class, 'addStatuses']);
     Route::put('mapping', [ApiController::class, 'mapping']);
     Route::post('events', [ApiController::class, 'events']);
     Route::get('results', [ApiController::class, 'results']);

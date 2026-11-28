@@ -86,7 +86,7 @@ class Grants
                 if ($p === 'INSERT' && in_array($r['table'], ['invoicestatuses', 'activity_log'], true)) {
                     continue;
                 }
-                if ($p === 'INSERT' && $r['table'] === 'trackstatuses' && Settings::on('allow_create')) {
+                if ($p === 'INSERT' && $r['table'] === 'trackstatuses') { // "Add our standard statuses" (C9) and the allow_create switch
                     continue;
                 }
                 if ($p === 'DELETE' && $r['table'] === 'invoicestatuses' && Settings::on('allow_delete')) {
@@ -155,9 +155,15 @@ class Grants
             "GRANT INSERT ON $db.`activity_log` TO $u;",
             '-- removes only its own wrong row when Dispatch System undoes a status (customer sees a clean history):',
             "GRANT DELETE ON $db.`invoicestatuses` TO $u;",
-            '-- only if you turn on "Let Dispatch System add new statuses":',
-            "-- GRANT INSERT ON $db.`trackstatuses` TO $u;",
+            '-- only adds new statuses when Dispatch System asks ("Add our standard statuses"); never changes old ones:',
+            "GRANT INSERT ON $db.`trackstatuses` TO $u;",
             'FLUSH PRIVILEGES;',
         ]);
+    }
+
+    /** The one line their IT runs so the connector may add statuses. */
+    public static function addStatusesLine(string $database, string $user, string $host = 'localhost'): string
+    {
+        return 'GRANT INSERT ON `'.str_replace('`', '', $database)."`.`trackstatuses` TO '".$user."'@'".$host."';";
     }
 }

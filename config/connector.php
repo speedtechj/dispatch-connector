@@ -8,7 +8,7 @@
 
 return [
 
-    'version' => '2.5.0',
+    'version' => '2.6.0',
 
     // push: Dispatch System sends each event here (HTTPS + token + signature).
     // pull: this connector asks Dispatch System for new events every few minutes.
@@ -47,6 +47,7 @@ return [
     'activity' => [
         'log_name' => 'dispatch-system',
         'subject_type' => env('CMS_SUBJECT_TYPE', 'App\\Models\\Invoicestatus'),
+        'status_subject_type' => env('CMS_STATUS_SUBJECT_TYPE', 'App\\Models\\Trackstatus'),
         'causer_type' => env('CMS_CAUSER_TYPE', 'App\\Models\\User'),
     ],
 

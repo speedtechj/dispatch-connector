@@ -122,6 +122,77 @@ class ApiController extends Controller
         return response()->json(['saved' => count($data['rows']), 'retried' => $done]);
     }
 
+    /**
+     * POST /api/v1/statuses  {statuses: [{name, key?}], by?: {name, role}}  (C9, at most 40)
+     * "Add our standard statuses": adds the names that are not in their Philippines list yet.
+     * Only adds. A status with the same name (any case) is used as it is, even when it is
+     * turned off; their old statuses and every box's old rows are never changed.
+     */
+    public function addStatuses(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'statuses' => ['required', 'array', 'min:1', 'max:40'],
+            'statuses.*.name' => ['required', 'string', 'max:191'],
+            'statuses.*.key' => ['nullable', 'string', 'max:140', 'regex:'.StatusResolver::KEY],
+            'by' => ['nullable', 'array'],
+            'by.name' => ['nullable', 'string', 'max:100'],
+            'by.role' => ['nullable', 'string', 'max:50'],
+        ]);
+        $userId = Settings::cmsUserId();
+        if (! $userId) {
+            return response()->json(['message' => 'The "Dispatch System" user of the CMS is not set yet (Settings → Run setup again).'], 422);
+        }
+        if (! Cms::grants()->can('INSERT', 'trackstatuses')) {
+            $db = (string) config('database.connections.cms.database');
+            $user = (string) config('database.connections.cms.username');
+
+            return response()->json([
+                'message' => 'The connector may not add statuses yet: their MySQL user needs INSERT on trackstatuses.',
+                'grant' => \App\Connector\Grants::addStatusesLine($db, $user),
+            ], 403);
+        }
+
+        $ph = Settings::phBranchId();
+        $have = Cms::db()->table('trackstatuses')->where('branch_id', $ph)->get(['id', 'description', 'is_active'])
+            ->mapWithKeys(fn ($s) => [mb_strtolower(trim((string) $s->description)) => $s]);
+        $out = [];
+        $added = [];
+        foreach ($data['statuses'] as $row) {
+            $name = trim(preg_replace('/\s+/', ' ', $row['name']));
+            $norm = mb_strtolower($name);
+            if ($s = $have->get($norm)) {
+                $out[] = ['name' => $name, 'key' => $row['key'] ?? null, 'id' => (int) $s->id, 'result' => $s->is_active ? 'exists' : 'exists_off'];
+
+                continue;
+            }
+            $id = Cms::createStatus($row['key'] ?? null, $name, $userId);
+            $have->put($norm, (object) ['id' => $id, 'description' => $name, 'is_active' => 1]);
+            $added[] = $id;
+            $out[] = ['name' => $name, 'key' => $row['key'] ?? null, 'id' => $id, 'result' => 'added'];
+            if (Settings::on('write_activity') && Cms::hasActivityLog()) {
+                try {
+                    Cms::addActivity($id, $userId, "Status \"$name\" added by Dispatch System", [
+                        'attributes' => ['description' => $name, 'branch_id' => $ph, 'is_active' => 1],
+                        'dispatch' => ['by' => $data['by']['name'] ?? null, 'role' => $data['by']['role'] ?? null, 'key' => $row['key'] ?? null],
+                    ], 'created', (string) config('connector.activity.status_subject_type'));
+                } catch (\Throwable) {
+                    // their own audit is optional
+                }
+            }
+        }
+
+        if ($added) {
+            AuditLog::add('statuses', 'saved', [
+                'check' => $request->attributes->get('check'),
+                'who' => implode(' · ', array_filter([$data['by']['name'] ?? null, $data['by']['role'] ?? null])) ?: null,
+                'status' => count($added).' added (#'.min($added).($added !== [min($added)] ? '–#'.max($added) : '').')',
+                'message' => 'Added for Dispatch System: '.collect($out)->where('result', 'added')->pluck('name')->implode(', '),
+            ]);
+        }
+
+        return response()->json(['added' => count($added), 'statuses' => $out], $added ? 201 : 200);
+    }
+
     /** POST /api/v1/events  {events: [...]}  → one result per event, same order. */
     public function events(Request $request): JsonResponse
     {
@@ -205,6 +276,7 @@ class ApiController extends Controller
             'mode' => config('connector.mode'),
             'location_code' => Settings::locationCode(),
             'location_name' => Settings::get('location_name'),
+            'features' => ['add_statuses' => true, 'track' => true],
         ];
     }
 }
