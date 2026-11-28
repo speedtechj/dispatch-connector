@@ -38,6 +38,11 @@ X-Connector-Signature: sha256=<hex>
 | PUT | /api/v1/mapping | `{rows: [{key, trackstatus_id, skip}]}` | replaces the whole copy; `{saved, retried}` |
 | POST | /api/v1/events | `{events: [event, …]}` (max 200) | `{results: [{id, result, message, trackstatus_id, row_id}]}` same order |
 | GET | /api/v1/results | `?since=ISO8601` | events whose result changed (retries, mapping) |
+| GET | /api/v1/track | `?invoice=0110457` | that box's history in their CMS, newest first (max 100): `{found, generated_invoice, manual_invoice, rows: [{row_id, date, status_id, status, abroad, by: staff|dispatch, location, remarks}]}` |
+| POST | /api/v1/track | `{invoices: [...]}` (max 500) | the newest status of each: `{boxes: {"0110457": {found, latest: {row_id, date, status_id, status, abroad, by, location}}}}` |
+
+Tracking is read only and needs push mode (Dispatch System must reach the connector).
+It sends no sender or receiver details and no staff names (only `staff` or `dispatch`).
 
 ## Pull mode (`CONNECTOR_MODE=pull`) — endpoints on Dispatch System
 

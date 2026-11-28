@@ -99,6 +99,7 @@ class Health
             'online' => (bool) $online,
             'status' => ! $pairing ? 'Not paired' : ($online ? 'Online' : ($last ? 'No contact for '.$last->diffForHumans(null, true) : 'Waiting for Dispatch System')),
             'version' => config('connector.version'),
+            'features' => ['track' => true, 'explain' => true],
             'mode' => config('connector.mode') === 'pull' ? 'pull' : 'push',
             'mode_text' => config('connector.mode') === 'pull' ? 'Pull (every '.config('connector.pull_every_minutes').' min)' : 'Push (HTTPS)',
             'location' => ['code' => Settings::locationCode(), 'name' => Settings::get('location_name')],

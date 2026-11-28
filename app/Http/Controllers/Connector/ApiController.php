@@ -8,6 +8,7 @@ use App\Connector\Health;
 use App\Connector\PairingCode;
 use App\Connector\Settings;
 use App\Connector\StatusResolver;
+use App\Connector\Tracking;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ConnectorEvent;
@@ -175,6 +176,25 @@ class ApiController extends Controller
             'results' => $rows->map->toResult()->values(),
             'until' => $rows->last()?->updated_at?->toIso8601String() ?? $since->toIso8601String(),
         ]);
+    }
+
+    /** GET /api/v1/track?invoice=0110457  → that box's history in their CMS (read only). */
+    public function track(Request $request): JsonResponse
+    {
+        $data = $request->validate(['invoice' => ['required', 'string', 'max:40']]);
+
+        return response()->json(Tracking::box($data['invoice']));
+    }
+
+    /** POST /api/v1/track  {invoices: [...]} (up to 500)  → the newest status of each box. */
+    public function trackMany(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'invoices' => ['required', 'array', 'max:'.Tracking::MAX_BATCH],
+            'invoices.*' => ['required', 'string', 'max:40'],
+        ]);
+
+        return response()->json(['boxes' => Tracking::latest($data['invoices'])]);
     }
 
     protected function about(): array

@@ -21,3 +21,9 @@ php artisan connector:simulate rows --invoice=0110457                           
 
 Each `send` prints the result and the newest rows of the box. Everything also
 shows in Admin → Audit log. The command refuses to run when APP_ENV=production.
+
+Tracking (what Dispatch System's "Consolidator tracking" panel will get):
+
+```bash
+php artisan connector:simulate track --invoice=0110457
+```

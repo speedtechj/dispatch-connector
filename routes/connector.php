@@ -16,4 +16,6 @@ Route::middleware(['throttle:connector', DispatchAuth::class])->group(function (
     Route::put('mapping', [ApiController::class, 'mapping']);
     Route::post('events', [ApiController::class, 'events']);
     Route::get('results', [ApiController::class, 'results']);
+    Route::get('track', [ApiController::class, 'track']);
+    Route::post('track', [ApiController::class, 'trackMany']);
 });

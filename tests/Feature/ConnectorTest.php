@@ -515,6 +515,39 @@ class ConnectorTest extends TestCase
         $page->searchTable('token ✓')->assertCountTableRecords(1);
     }
 
+    public function test_tracking_reads_a_box_history_without_personal_details(): void
+    {
+        $this->pair();
+        $this->map(['ds.delivered' => 15]);
+        $this->signed('POST', '/api/v1/events', ['events' => [$this->event(['note' => 'Received by family'])]]);
+        $db = DB::connection('cms');
+        $base = (array) $db->table('invoicestatuses')->first();
+        unset($base['id']);
+        $db->table('invoicestatuses')->insert(['generated_invoice' => '0110999', 'manual_invoice' => '302999', 'trackstatus_id' => 6, 'user_id' => 67, 'date_update' => '2026-11-20', 'location' => 'CAVITE HUB'] + $base);
+
+        $this->getJson('/api/v1/track?invoice=0110457')->assertStatus(401); // needs the token and signature
+
+        $res = $this->signed('GET', '/api/v1/track?invoice=110457')->assertOk(); // leading zero dropped
+        $res->assertJsonPath('found', true)->assertJsonPath('generated_invoice', '0110457')->assertJsonPath('manual_invoice', '302286');
+        $rows = $res->json('rows');
+        $this->assertSame(['Delivered', 'Shipped out from Warehouse'], array_column($rows, 'status'));
+        $this->assertSame(['dispatch', 'staff'], array_column($rows, 'by'));
+        $this->assertSame([false, true], array_column($rows, 'abroad'));
+        $this->assertSame('Received by family', $rows[0]['remarks']);
+        $this->assertSame(['row_id', 'date', 'status_id', 'status', 'abroad', 'by', 'location', 'remarks'], array_keys($rows[0]));
+
+        $this->signed('GET', '/api/v1/track?invoice=302999')->assertJsonPath('generated_invoice', '0110999'); // by manual invoice
+        $this->signed('GET', '/api/v1/track?invoice=9999999')->assertJsonPath('found', false);
+
+        $many = $this->signed('POST', '/api/v1/track', ['invoices' => ['0110457', '110999', '9999999']])->assertOk()->json('boxes');
+        $this->assertSame('Delivered', $many['0110457']['latest']['status']);
+        $this->assertSame('Unloaded in Philippine Warehouse', $many['110999']['latest']['status']);
+        $this->assertSame('staff', $many['110999']['latest']['by']);
+        $this->assertFalse($many['9999999']['found']);
+
+        $this->signed('POST', '/api/v1/track', ['invoices' => array_fill(0, 501, '1')])->assertStatus(422);
+    }
+
     public function test_audit_log_cannot_be_changed(): void
     {
         $log = AuditLog::add('event', 'saved', ['message' => 'x']);

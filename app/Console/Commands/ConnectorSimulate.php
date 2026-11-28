@@ -26,11 +26,12 @@ use Illuminate\Support\Str;
  *   php artisan connector:simulate send --invoice=0110457 --code=ds.delivered --location-code=07
  *   php artisan connector:simulate load --count=2000 --code=ds.unloaded      (real boxes of the CMS copy)
  *   php artisan connector:simulate cleanup                                  (removes the rows the test added)
+ *   php artisan connector:simulate track --invoice=0110457                  (what Dispatch System's tracking panel gets)
  */
 class ConnectorSimulate extends Command
 {
     protected $signature = 'connector:simulate
-        {action=send : pair | statuses | map | send | undo | rows | load | cleanup}
+        {action=send : pair | statuses | map | send | undo | rows | load | cleanup | track}
         {pairs?* : for map: key=their_status_id (ds.delivered=15)}
         {--invoice= : Their box number}
         {--code=ds.delivered : Our event code}
@@ -67,6 +68,7 @@ class ConnectorSimulate extends Command
             'rows' => $this->rows((string) $this->option('invoice')),
             'load' => $this->load_test(),
             'cleanup' => $this->cleanup(),
+            'track' => $this->track(),
             default => $this->bad('Unknown action. Use: pair, statuses, map, send, undo, rows, load, cleanup'),
         };
     }
@@ -228,6 +230,30 @@ class ConnectorSimulate extends Command
         $this->newLine();
         $this->info("  Done: {$boxes->count()} events in {$secs} s · ".collect($tally)->map(fn ($n, $k) => "$k $n")->implode(' · '));
         $this->line('  The test rows are only in this CMS copy. Remove them with: php artisan connector:simulate cleanup');
+
+        return self::SUCCESS;
+    }
+
+    /** Asks the tracking API like Dispatch System's "Consolidator tracking" panel will. */
+    protected function track(): int
+    {
+        $invoice = trim((string) $this->option('invoice'));
+        if ($invoice === '') {
+            return $this->bad('Add --invoice=THEIR_BOX_NUMBER');
+        }
+        $res = $this->signed('GET', '/api/v1/track?'.http_build_query(['invoice' => $invoice]));
+        if (! $res?->successful()) {
+            return $this->failed($res);
+        }
+        if (! $res->json('found')) {
+            $this->warn("  Box $invoice is not in their CMS.");
+
+            return self::SUCCESS;
+        }
+        $this->line('  Box '.$res->json('generated_invoice').($res->json('manual_invoice') ? ' · manual '.$res->json('manual_invoice') : '').' (as their tracking shows it):');
+        $this->table(['date', 'status', 'by', 'location', 'remarks'], collect($res->json('rows'))->map(fn ($r) => [
+            $r['date'], $r['status'].($r['abroad'] ? '  (abroad/customs)' : ''), $r['by'], $r['location'] ?? '', Str::limit((string) ($r['remarks'] ?? ''), 40),
+        ])->all());
 
         return self::SUCCESS;
     }

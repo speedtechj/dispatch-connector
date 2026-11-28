@@ -8,7 +8,7 @@
 
 return [
 
-    'version' => '2.3.0',
+    'version' => '2.4.0',
 
     // push: Dispatch System sends each event here (HTTPS + token + signature).
     // pull: this connector asks Dispatch System for new events every few minutes.
