@@ -27,6 +27,11 @@ class Settings
             'Extra lock on top of the token and the signature. The IPs are in .env (DISPATCH_ALLOWED_IPS).',
             true,
         ],
+        'share_staff_names' => [
+            'Share staff names with Dispatch System',
+            'On: Dispatch System\'s tracking panel shows who updated each status (their staff user\'s name). Off: it shows only "their staff".',
+            true,
+        ],
         'allow_create' => [
             'Let Dispatch System add new statuses',
             'Off: their staff add new statuses in their CMS and map them. On: added automatically (branch Philippines, active). Needs INSERT on trackstatuses.',

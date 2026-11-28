@@ -2,13 +2,15 @@
 
 namespace App\Connector;
 
+use App\Models\ConnectorEvent;
 use Illuminate\Support\Collection;
 
 /**
  * Read-only: a box's status history in their CMS, as their tracking page
  * shows it (for Dispatch System's "Consolidator tracking" panel).
- * Only statuses, dates, location and remarks. No sender or receiver details,
- * and no names of their staff (only "staff" or "dispatch").
+ * Only statuses, dates, location, remarks and who updated: the name of their
+ * staff user (switch "Share staff names with Dispatch System"), or for rows the
+ * connector added, the person in Dispatch System. No sender or receiver details.
  */
 class Tracking
 {
@@ -23,7 +25,7 @@ class Tracking
         if (! $latest) {
             return ['invoice' => $invoice, 'found' => false, 'rows' => []];
         }
-        $rows = static::rowsFor([$latest->generated_invoice], static::MAX_ROWS);
+        $rows = static::named(static::rowsFor([$latest->generated_invoice], static::MAX_ROWS));
 
         return [
             'invoice' => $invoice,
@@ -65,8 +67,10 @@ class Tracking
                 });
         }
 
-        return collect($invoices)->mapWithKeys(fn ($inv) => [$inv => isset($found[$inv])
-            ? ['found' => true, 'latest' => $found[$inv]]
+        $named = static::named(collect($found))->all();
+
+        return collect($invoices)->mapWithKeys(fn ($inv) => [$inv => isset($named[$inv])
+            ? ['found' => true, 'latest' => $named[$inv]]
             : ['found' => false, 'latest' => null]])->all();
     }
 
@@ -81,6 +85,29 @@ class Tracking
             ->map(fn ($r) => static::row($r, true));
     }
 
+    /** Adds "by_name": their staff user's name, or the Dispatch System person for rows the connector added. */
+    protected static function named(Collection $rows): Collection
+    {
+        if ($rows->isEmpty()) {
+            return $rows;
+        }
+        $names = Settings::on('share_staff_names')
+            ? Cms::db()->table('users')->whereIn('id', $rows->pluck('user_id')->unique()->all())->get(['id', 'first_name', 'last_name'])
+                ->mapWithKeys(fn ($u) => [(int) $u->id => Cms::userName($u)])
+            : collect();
+        $ours = ConnectorEvent::query()->whereIn('row_id', $rows->where('by', 'dispatch')->pluck('row_id')->all())->get()
+            ->mapWithKeys(fn ($e) => [(int) $e->row_id => trim(($e->payload['by']['name'] ?? '').(filled($e->payload['by']['role'] ?? null) ? ' ('.$e->payload['by']['role'].')' : ''))]);
+
+        return $rows->map(function (array $r) use ($names, $ours) {
+            $r['by_name'] = $r['by'] === 'dispatch'
+                ? trim('Dispatch System'.(($ours[$r['row_id']] ?? '') !== '' ? ' · '.$ours[$r['row_id']] : ''))
+                : ($names[$r['user_id']] ?? 'their staff');
+            unset($r['user_id']);
+
+            return $r;
+        });
+    }
+
     protected static function row(object $r, bool $withRemarks = false): array
     {
         $row = [
@@ -90,6 +117,7 @@ class Tracking
             'status' => $r->description ?? null,
             'abroad' => $r->branch_id !== null && (int) $r->branch_id !== Settings::phBranchId(),
             'by' => (int) $r->user_id === Settings::cmsUserId() ? 'dispatch' : 'staff',
+            'user_id' => (int) $r->user_id,
             'location' => $r->location,
         ];
         if ($withRemarks) {

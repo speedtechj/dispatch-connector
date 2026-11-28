@@ -42,7 +42,7 @@ X-Connector-Signature: sha256=<hex>
 | POST | /api/v1/track | `{invoices: [...]}` (max 500) | the newest status of each: `{boxes: {"0110457": {found, latest: {row_id, date, status_id, status, abroad, by, location}}}}` |
 
 Tracking is read only and needs push mode (Dispatch System must reach the connector).
-It sends no sender or receiver details and no staff names (only `staff` or `dispatch`).
+It sends no sender or receiver details. `by_name` is their staff user's name (switch "Share staff names with Dispatch System", on by default) or, for rows the connector added, "Dispatch System · person (role)".
 
 ## Pull mode (`CONNECTOR_MODE=pull`) — endpoints on Dispatch System
 

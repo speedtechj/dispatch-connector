@@ -534,7 +534,8 @@ class ConnectorTest extends TestCase
         $this->assertSame(['dispatch', 'staff'], array_column($rows, 'by'));
         $this->assertSame([false, true], array_column($rows, 'abroad'));
         $this->assertSame('Received by family', $rows[0]['remarks']);
-        $this->assertSame(['row_id', 'date', 'status_id', 'status', 'abroad', 'by', 'location', 'remarks'], array_keys($rows[0]));
+        $this->assertSame(['row_id', 'date', 'status_id', 'status', 'abroad', 'by', 'location', 'remarks', 'by_name'], array_keys($rows[0]));
+        $this->assertSame(['Dispatch System · Juan Dela Cruz (driver)', 'their staff'], array_column($rows, 'by_name')); // user #10 is not in their users
 
         $this->signed('GET', '/api/v1/track?invoice=302999')->assertJsonPath('generated_invoice', '0110999'); // by manual invoice
         $this->signed('GET', '/api/v1/track?invoice=9999999')->assertJsonPath('found', false);
@@ -543,6 +544,11 @@ class ConnectorTest extends TestCase
         $this->assertSame('Delivered', $many['0110457']['latest']['status']);
         $this->assertSame('Unloaded in Philippine Warehouse', $many['110999']['latest']['status']);
         $this->assertSame('staff', $many['110999']['latest']['by']);
+        $this->assertSame('Staff Cavite', $many['110999']['latest']['by_name']);
+
+        // Their IT can turn names off.
+        Settings::set('share_staff_names', false);
+        $this->assertSame('their staff', $this->signed('POST', '/api/v1/track', ['invoices' => ['110999']])->json('boxes.110999.latest.by_name'));
         $this->assertFalse($many['9999999']['found']);
 
         $this->signed('POST', '/api/v1/track', ['invoices' => array_fill(0, 501, '1')])->assertStatus(422);

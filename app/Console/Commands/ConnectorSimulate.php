@@ -251,8 +251,8 @@ class ConnectorSimulate extends Command
             return self::SUCCESS;
         }
         $this->line('  Box '.$res->json('generated_invoice').($res->json('manual_invoice') ? ' · manual '.$res->json('manual_invoice') : '').' (as their tracking shows it):');
-        $this->table(['date', 'status', 'by', 'location', 'remarks'], collect($res->json('rows'))->map(fn ($r) => [
-            $r['date'], $r['status'].($r['abroad'] ? '  (abroad/customs)' : ''), $r['by'], $r['location'] ?? '', Str::limit((string) ($r['remarks'] ?? ''), 40),
+        $this->table(['date', 'status', 'updated by', 'location', 'remarks'], collect($res->json('rows'))->map(fn ($r) => [
+            $r['date'], $r['status'].($r['abroad'] ? '  (abroad/customs)' : ''), $r['by_name'] ?? $r['by'], $r['location'] ?? '', Str::limit((string) ($r['remarks'] ?? ''), 40),
         ])->all());
 
         return self::SUCCESS;
