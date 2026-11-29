@@ -23,7 +23,7 @@
 
   <main>
     <div>
-      <span class="kicker">Step {{ $step }} of 6</span>
+      <span class="kicker">Step {{ $step }} of 6 · <a href="/setup/help?sec={{ $step === 5 ? 'pair' : 'wizard' }}" target="_blank" rel="noopener">Need help? / Tulong</a></span>
       <h1>{{ $steps[$step][0] }}</h1>
       <p class="lead">{{ $leads[$step] }}</p>
     </div>

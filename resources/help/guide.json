@@ -1,0 +1,730 @@
+{
+ "groups": {
+  "start": {
+   "en": "Install",
+   "tl": "Pag-install"
+  },
+  "use": {
+   "en": "Using it",
+   "tl": "Paggamit"
+  },
+  "fix": {
+   "en": "Problems and safety",
+   "tl": "Problema at kaligtasan"
+  }
+ },
+ "ui": {
+  "en": {
+   "help": "Help",
+   "search": "Search the guide",
+   "print": "Print / Save as PDF",
+   "steps": "steps",
+   "copy": "Copy",
+   "copied": "Copied",
+   "none": "Nothing matches. Try another word.",
+   "h": "Dispatch connector · Help",
+   "sub": "How to install it and how to use it. In English and Tagalog.",
+   "was": "Was this clear?",
+   "next": "Next",
+   "open_big": "Open bigger",
+   "back_setup": "Back to the setup",
+   "setup_only": "Before sign-in, only the install part of the guide is shown. Everything else is in Admin → Help.",
+   "plesk": "Where to click",
+   "click": "click here",
+   "q_btn": "Search",
+   "clear": "Clear"
+  },
+  "tl": {
+   "help": "Tulong",
+   "search": "Hanapin sa gabay",
+   "print": "I-print / I-save bilang PDF",
+   "steps": "hakbang",
+   "copy": "Kopyahin",
+   "copied": "Nakopya na",
+   "none": "Walang tugma. Subukan ang ibang salita.",
+   "h": "Dispatch connector · Tulong",
+   "sub": "Paano i-install at paano gamitin. Sa English at Tagalog.",
+   "was": "Malinaw ba ito?",
+   "next": "Susunod",
+   "open_big": "Buksan nang malaki",
+   "back_setup": "Bumalik sa setup",
+   "setup_only": "Bago mag-sign in, ang bahaging pag-install lang ng gabay ang makikita. Nasa Admin → Tulong ang iba.",
+   "plesk": "Saan pipindot",
+   "click": "pindutin ito",
+   "q_btn": "Hanapin",
+   "clear": "Burahin"
+  }
+ },
+ "sections": [
+  {
+   "id": "what",
+   "icon": "①",
+   "group": "start",
+   "t": {
+    "en": "What the connector does",
+    "tl": "Ano ang ginagawa ng connector"
+   },
+   "intro": {
+    "en": "The Dispatch connector is a small app on YOUR server. Dispatch System sends it box statuses (unloaded, out for delivery, delivered…) and it writes them in your CMS, so your customers see them on your own tracking page.",
+    "tl": "Ang Dispatch connector ay maliit na app sa SARILI ninyong server. Ipinapadala rito ng Dispatch System ang status ng mga box (na-unload, out for delivery, delivered…), at isinusulat nito sa CMS ninyo, para makita ng mga customer ninyo sa sarili ninyong tracking page."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "Your password stays with you",
+      "tl": "Sa inyo lang ang password"
+     },
+     "d": {
+      "en": "The CMS database password is only in the connector on your server. Dispatch System never sees it.",
+      "tl": "Nasa connector lang sa server ninyo ang password ng CMS database. Hindi ito nakikita ng Dispatch System."
+     },
+     "flow": true
+    },
+    {
+     "t": {
+      "en": "It only adds",
+      "tl": "Nagdadagdag lang ito"
+     },
+     "d": {
+      "en": "It adds tracking rows with your own statuses. It never changes or deletes your old statuses or the rows your staff typed.",
+      "tl": "Nagdadagdag lang ito ng tracking row gamit ang sarili ninyong mga status. Hindi nito binabago o binubura ang mga lumang status o ang mga row na tinype ng staff ninyo."
+     }
+    },
+    {
+     "t": {
+      "en": "Nothing is lost",
+      "tl": "Walang nawawala"
+     },
+     "d": {
+      "en": "If your server or database is down, statuses wait (here and in Dispatch System) and go when it is back.",
+      "tl": "Kapag down ang server o database ninyo, maghihintay ang mga status (dito at sa Dispatch System) at ipapadala kapag gumana na ulit."
+     }
+    }
+   ]
+  },
+  {
+   "id": "install",
+   "icon": "②",
+   "group": "start",
+   "t": {
+    "en": "Install it on Plesk (no terminal)",
+    "tl": "I-install sa Plesk (walang terminal)"
+   },
+   "intro": {
+    "en": "About 20 minutes. You need Plesk access for your domain and the MySQL user name and password of your CMS.",
+    "tl": "Mga 20 minuto. Kailangan ang access sa Plesk ng domain ninyo, at ang MySQL user at password ng CMS ninyo."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "Make a subdomain",
+      "tl": "Gumawa ng subdomain"
+     },
+     "d": {
+      "en": "Plesk → Websites & Domains → Add Subdomain, e.g. dispatchconnector.yourcompany.com. PHP 8.4. Document root: the connector's public folder.",
+      "tl": "Plesk → Websites & Domains → Add Subdomain, hal. dispatchconnector.yourcompany.com. PHP 8.4. Document root: ang folder na public ng connector."
+     },
+     "sk": {
+      "path": [
+       "Websites & Domains",
+       "Add Subdomain"
+      ],
+      "fields": [
+       [
+        "Subdomain name",
+        "dispatchconnector"
+       ],
+       [
+        "Document root",
+        "dispatchconnector/public"
+       ],
+       [
+        "PHP",
+        "8.4"
+       ]
+      ],
+      "btn": "OK"
+     }
+    },
+    {
+     "t": {
+      "en": "Turn on HTTPS (Let's Encrypt)",
+      "tl": "I-on ang HTTPS (Let's Encrypt)"
+     },
+     "d": {
+      "en": "SSL/TLS Certificates → Install Let's Encrypt for the subdomain, and pick it in Hosting Settings. A certificate with its full chain is needed: Dispatch System checks it.",
+      "tl": "SSL/TLS Certificates → I-install ang Let's Encrypt para sa subdomain, at piliin ito sa Hosting Settings. Kailangan ang certificate na kumpleto ang chain, dahil sinusuri ito ng Dispatch System."
+     },
+     "sk": {
+      "path": [
+       "Websites & Domains",
+       "dispatchconnector…",
+       "SSL/TLS Certificates"
+      ],
+      "fields": [
+       [
+        "Let's Encrypt",
+        "free · renews by itself"
+       ]
+      ],
+      "btn": "Install"
+     }
+    },
+    {
+     "t": {
+      "en": "Get the code (Git)",
+      "tl": "Kunin ang code (Git)"
+     },
+     "d": {
+      "en": "Plesk → Git → Add Repository with the SSH address (git@github.com:…). Put the SSH key Plesk shows in GitHub → Deploy keys (read only), then Pull.",
+      "tl": "Plesk → Git → Add Repository gamit ang SSH na address (git@github.com:…). Ilagay ang SSH key na ipinapakita ng Plesk sa GitHub → Deploy keys (read only), tapos Pull."
+     },
+     "sk": {
+      "path": [
+       "Websites & Domains",
+       "dispatchconnector…",
+       "Git",
+       "Add Repository"
+      ],
+      "fields": [
+       [
+        "Repository URL",
+        "git@github.com:YOURNAME/dispatch-connector.git"
+       ],
+       [
+        "SSH public key",
+        "ssh-rsa AAAAB3Nza… (copy → GitHub → Settings → Deploy keys)"
+       ]
+      ],
+      "btn": "OK · then Pull"
+     }
+    },
+    {
+     "t": {
+      "en": "Laravel Toolkit: Deploy and Scheduled tasks",
+      "tl": "Laravel Toolkit: Deploy at Scheduled tasks"
+     },
+     "d": {
+      "en": "Plesk → Laravel → Deployment (composer install). Then Dashboard → Scheduled Tasks: ON. The scheduler retries waiting boxes, backs up and cleans up.",
+      "tl": "Plesk → Laravel → Deployment (composer install). Tapos Dashboard → Scheduled Tasks: ON. Ang scheduler ang nagre-retry ng mga naghihintay na box, nagba-backup, at naglilinis."
+     },
+     "sk": {
+      "path": [
+       "Websites & Domains",
+       "dispatchconnector…",
+       "Laravel",
+       "Dashboard"
+      ],
+      "fields": [
+       [
+        "Deployment",
+        "composer install ✓"
+       ],
+       [
+        "Scheduled Tasks",
+        "● ON"
+       ]
+      ],
+      "btn": "Scheduled Tasks: ON"
+     }
+    },
+    {
+     "t": {
+      "en": "Make the setup link",
+      "tl": "Gawin ang setup link"
+     },
+     "d": {
+      "en": "Laravel → Artisan, type the line below (no \"php artisan\"). It shows a link that works once, for 30 minutes.",
+      "tl": "Laravel → Artisan, i-type ang linya sa ibaba (walang \"php artisan\"). Magpapakita ito ng link na isang beses lang gagana, sa loob ng 30 minuto."
+     },
+     "code": "connector:setup-link --url=https://dispatchconnector.yourcompany.com",
+     "sk": {
+      "path": [
+       "Laravel",
+       "Artisan"
+      ],
+      "fields": [
+       [
+        "Command",
+        "connector:setup-link --url=https://…"
+       ]
+      ],
+      "btn": "Run",
+      "out": "Open this link within 30 minutes: https://dispatchconnector…/setup/…"
+     }
+    },
+    {
+     "t": {
+      "en": "Open the link: the setup wizard starts",
+      "tl": "Buksan ang link: magsisimula ang setup wizard"
+     },
+     "d": {
+      "en": "Go on with \"Setup wizard\" below.",
+      "tl": "Ituloy sa \"Setup wizard\" sa ibaba."
+     },
+     "img": "help/c3-step2.jpg",
+     "cap": {
+      "en": "The setup wizard opens in the browser",
+      "tl": "Bubukas ang setup wizard sa browser"
+     }
+    }
+   ]
+  },
+  {
+   "id": "wizard",
+   "icon": "③",
+   "group": "start",
+   "t": {
+    "en": "Setup wizard (6 steps)",
+    "tl": "Setup wizard (6 hakbang)"
+   },
+   "intro": {
+    "en": "Pick, do not type: the wizard reads your CMS. You can run it again later in Settings → Run setup again.",
+    "tl": "Pumili, huwag mag-type: binabasa ng wizard ang CMS ninyo. Puwede itong ulitin mamaya sa Settings → Run setup again."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "1 · Admin login",
+      "tl": "1 · Admin login"
+     },
+     "d": {
+      "en": "Your own email and password for this connector's /admin.",
+      "tl": "Sarili ninyong email at password para sa /admin ng connector."
+     }
+    },
+    {
+     "t": {
+      "en": "2 · CMS database",
+      "tl": "2 · CMS database"
+     },
+     "d": {
+      "en": "Server (usually localhost), database name, MySQL user and password → Test connection.",
+      "tl": "Server (kadalasan localhost), pangalan ng database, MySQL user at password → Test connection."
+     },
+     "img": "help/c3-step2.jpg",
+     "cap": {
+      "en": "Step 2 · CMS database → Test connection",
+      "tl": "Hakbang 2 · CMS database → Test connection"
+     }
+    },
+    {
+     "t": {
+      "en": "3 · Permissions",
+      "tl": "3 · Permissions"
+     },
+     "d": {
+      "en": "It checks what the MySQL user may do and shows the exact GRANT lines your IT runs if something is missing.",
+      "tl": "Sinusuri nito ang puwedeng gawin ng MySQL user, at ipinapakita ang eksaktong GRANT na linya na patatakbuhin ng IT ninyo kapag may kulang."
+     },
+     "img": "help/c3-step3.jpg",
+     "cap": {
+      "en": "Step 3 · what the MySQL user may do",
+      "tl": "Hakbang 3 · ano ang puwedeng gawin ng MySQL user"
+     }
+    },
+    {
+     "t": {
+      "en": "4 · Consolidator",
+      "tl": "4 · Consolidator"
+     },
+     "d": {
+      "en": "Your location code (the same as in Dispatch System), your time zone, your Philippines statuses (branch), and a CMS user named \"Dispatch System\" shown as \"updated by\". Make that user first in your CMS (Users → Add); nobody signs in with it.",
+      "tl": "Ang location code ninyo (pareho sa Dispatch System), time zone, ang mga status ninyo sa Pilipinas (branch), at isang CMS user na \"Dispatch System\" na lalabas bilang \"updated by\". Gawin muna ang user na iyon sa CMS ninyo (Users → Add); walang magla-login dito."
+     },
+     "img": "help/c3-step4.jpg",
+     "cap": {
+      "en": "Step 4 · pick, do not type",
+      "tl": "Hakbang 4 · pumili, huwag mag-type"
+     }
+    },
+    {
+     "t": {
+      "en": "5 · Connect to Dispatch",
+      "tl": "5 · Connect to Dispatch"
+     },
+     "d": {
+      "en": "It shows the connector address and a pairing code (10 minutes, works once). Give both to Dispatch System, see \"Pair\".",
+      "tl": "Ipinapakita nito ang address ng connector at ang pairing code (10 minuto, isang beses lang). Ibigay ang dalawa sa Dispatch System; tingnan ang \"Pair\"."
+     },
+     "img": "help/c3-step5.jpg",
+     "cap": {
+      "en": "Step 5 · address and pairing code for Dispatch System",
+      "tl": "Hakbang 5 · address at pairing code para sa Dispatch System"
+     }
+    },
+    {
+     "t": {
+      "en": "6 · Done",
+      "tl": "6 · Done"
+     },
+     "d": {
+      "en": "The setup locks itself. Sign in at /admin.",
+      "tl": "Kusang magla-lock ang setup. Mag-sign in sa /admin."
+     },
+     "img": "help/c3-step6.jpg",
+     "cap": {
+      "en": "Step 6 · done and locked",
+      "tl": "Hakbang 6 · tapos at naka-lock"
+     }
+    }
+   ]
+  },
+  {
+   "id": "pair",
+   "icon": "④",
+   "group": "start",
+   "t": {
+    "en": "Pair with Dispatch System",
+    "tl": "I-pair sa Dispatch System"
+   },
+   "intro": {
+    "en": "Pairing exchanges a token and a secret by themselves. Nobody copies them, and they are never shown.",
+    "tl": "Sa pairing, kusang nagpapalitan ng token at secret. Walang kumokopya, at hindi ito ipinapakita kahit kailan."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "Get a code",
+      "tl": "Kumuha ng code"
+     },
+     "d": {
+      "en": "Setup wizard step 5, or Admin → Pairing and tokens → New pairing code.",
+      "tl": "Sa hakbang 5 ng setup wizard, o Admin → Pairing and tokens → New pairing code."
+     },
+     "img": "help/c1-pairing-code.jpg",
+     "cap": {
+      "en": "Pairing and tokens → New pairing code",
+      "tl": "Pairing and tokens → New pairing code"
+     }
+    },
+    {
+     "t": {
+      "en": "Dispatch System types it",
+      "tl": "Ita-type ito sa Dispatch System"
+     },
+     "d": {
+      "en": "In Dispatch System → Settings → Consolidator connections → your company: connector address + code → Pair. This page turns green.",
+      "tl": "Sa Dispatch System → Settings → Consolidator connections → kompanya ninyo: address ng connector + code → Pair. Magiging berde ang page na ito."
+     },
+     "img": "help/47-conn.jpg",
+     "cap": {
+      "en": "In Dispatch System: address + code → Pair",
+      "tl": "Sa Dispatch System: address + code → Pair"
+     }
+    },
+    {
+     "t": {
+      "en": "New token or stop",
+      "tl": "Bagong token o itigil"
+     },
+     "d": {
+      "en": "Pairing and tokens → Revoke stops it at once. Pair again with a new code.",
+      "tl": "Pairing and tokens → Revoke: titigil agad. Mag-pair ulit gamit ang bagong code."
+     },
+     "img": "help/c3-step5ok.jpg",
+     "cap": {
+      "en": "Paired: the page turns green",
+      "tl": "Paired: magiging berde ang page"
+     }
+    }
+   ]
+  },
+  {
+   "id": "map",
+   "icon": "⑤",
+   "group": "use",
+   "t": {
+    "en": "Statuses and mapping",
+    "tl": "Mga status at mapping"
+   },
+   "intro": {
+    "en": "Each event of Dispatch System (Unload, Out for delivery, Delivered…) is written with one of YOUR statuses. Dispatch System sets this with you, and you see it in Admin → Status mapping.",
+    "tl": "Bawat pangyayari sa Dispatch System (Unload, Out for delivery, Delivered…) ay isinusulat gamit ang isa sa SARILI ninyong status. Itinatakda ito ng Dispatch System kasama ninyo, at makikita ninyo sa Admin → Status mapping."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "\"Needs mapping\"",
+      "tl": "\"Needs mapping\""
+     },
+     "d": {
+      "en": "A status not mapped yet waits here, nothing is lost; it is written as soon as the mapping is saved.",
+      "tl": "Ang status na hindi pa naka-mapa ay naghihintay dito, walang nawawala; isinusulat ito agad pagka-save ng mapping."
+     },
+     "img": "help/c1-mapping.jpg",
+     "cap": {
+      "en": "Admin → Status mapping",
+      "tl": "Admin → Status mapping"
+     }
+    },
+    {
+     "t": {
+      "en": "Standard statuses",
+      "tl": "Standard statuses"
+     },
+     "d": {
+      "en": "Dispatch System may add its standard, customer-friendly statuses to your list (only the missing ones). This needs one line from your IT:",
+      "tl": "Puwedeng idagdag ng Dispatch System ang standard nitong mga status na madaling maintindihan ng customer (ang wala pa lang sa inyo). Kailangan ang isang linya mula sa IT ninyo:"
+     },
+     "code": "GRANT INSERT ON `your_cms`.`trackstatuses` TO 'dispatch_connector'@'localhost';"
+    },
+    {
+     "t": {
+      "en": "Remarks stay simple",
+      "tl": "Simple ang remarks"
+     },
+     "d": {
+      "en": "Only a note for the customer (e.g. \"Received by family\"). Names, reasons and mistakes stay with staff.",
+      "tl": "Note lang para sa customer (hal. \"Received by family\"). Ang mga pangalan, dahilan at pagkakamali ay para sa staff lang."
+     }
+    }
+   ]
+  },
+  {
+   "id": "daily",
+   "icon": "⑥",
+   "group": "use",
+   "t": {
+    "en": "Daily use",
+    "tl": "Araw-araw na gamit"
+   },
+   "intro": {
+    "en": "Most days there is nothing to do. These pages help when someone asks about a box.",
+    "tl": "Kadalasan, wala kayong kailangang gawin. Ang mga page na ito ay para kapag may nagtanong tungkol sa isang box."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "Health",
+      "tl": "Health"
+     },
+     "d": {
+      "en": "Green = all fine. It shows the CMS connection, speed, last backup, disk space and any warning, with ✨ Explain in plain words.",
+      "tl": "Berde = ayos lahat. Ipinapakita nito ang koneksyon sa CMS, bilis, huling backup, laki ng disk at anumang babala, na may ✨ Explain sa simpleng salita."
+     },
+     "img": "help/c4-health.jpg",
+     "cap": {
+      "en": "Health, with ✨ Explain",
+      "tl": "Health, may ✨ Explain"
+     }
+    },
+    {
+     "t": {
+      "en": "Box lookup",
+      "tl": "Box lookup"
+     },
+     "d": {
+      "en": "Type a box number: what Dispatch System sent and what is in your tracking, with who updated it.",
+      "tl": "I-type ang numero ng box: ano ang ipinadala ng Dispatch System at ano ang nasa tracking ninyo, kasama kung sino ang nag-update."
+     },
+     "img": "help/c4-lookup.jpg",
+     "cap": {
+      "en": "Box lookup",
+      "tl": "Box lookup"
+     }
+    },
+    {
+     "t": {
+      "en": "Audit log",
+      "tl": "Audit log"
+     },
+     "d": {
+      "en": "Every request: saved, skipped (already there the same day), not found (box not in your CMS yet: tried again every 10 minutes for 7 days), refused.",
+      "tl": "Bawat request: saved, skipped (nandiyan na sa parehong araw), not found (wala pa ang box sa CMS ninyo: susubukan ulit tuwing 10 minuto sa loob ng 7 araw), refused."
+     },
+     "img": "help/c1-audit.jpg",
+     "cap": {
+      "en": "Audit log",
+      "tl": "Audit log"
+     }
+    },
+    {
+     "t": {
+      "en": "Undo",
+      "tl": "Undo"
+     },
+     "d": {
+      "en": "When Dispatch System undoes a status, the connector removes only its own row and puts the box back to its right status.",
+      "tl": "Kapag nag-undo ang Dispatch System, ang sarili lang nitong row ang inaalis ng connector, at ibinabalik ang box sa tamang status."
+     }
+    }
+   ]
+  },
+  {
+   "id": "storage",
+   "icon": "⑦",
+   "group": "use",
+   "t": {
+    "en": "Storage, backups and archive",
+    "tl": "Storage, backup at archive"
+   },
+   "intro": {
+    "en": "The connector keeps its own small database (SQLite), backed up every night at 2:50.",
+    "tl": "May sariling maliit na database ang connector (SQLite), na naka-backup gabi-gabi ng 2:50."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "Archive",
+      "tl": "Archive"
+     },
+     "d": {
+      "en": "Storage and archive → Make archive: a zip with old events and the audit log. Download it, confirm, and only then the old lines are removed here.",
+      "tl": "Storage and archive → Make archive: zip ng mga lumang event at ng audit log. I-download, i-confirm, at saka lang aalisin dito ang mga lumang linya."
+     },
+     "img": "help/c6-arc.jpg",
+     "cap": {
+      "en": "Storage and archive → Make archive",
+      "tl": "Storage and archive → Make archive"
+     }
+    },
+    {
+     "t": {
+      "en": "Open an archive",
+      "tl": "Buksan ang archive"
+     },
+     "d": {
+      "en": "Upload it back to read it (view only).",
+      "tl": "I-upload ulit para mabasa (view only)."
+     },
+     "img": "help/c6-open.jpg",
+     "cap": {
+      "en": "An archive opened (view only)",
+      "tl": "Nabuksang archive (view only)"
+     }
+    },
+    {
+     "t": {
+      "en": "How long things are kept",
+      "tl": "Gaano katagal itinatago"
+     },
+     "d": {
+      "en": "Settings → Keep backups / audit / logs (days).",
+      "tl": "Settings → Keep backups / audit / logs (ilang araw)."
+     },
+     "img": "help/c1-settings.jpg",
+     "cap": {
+      "en": "Settings → how long things are kept",
+      "tl": "Settings → gaano katagal itinatago"
+     }
+    }
+   ]
+  },
+  {
+   "id": "trouble",
+   "icon": "⑧",
+   "group": "fix",
+   "t": {
+    "en": "Problems and how to fix them",
+    "tl": "Mga problema at paano ayusin"
+   },
+   "intro": {
+    "en": "The Health page shows most of these. Dispatch System also shows the exact reason when it cannot reach you.",
+    "tl": "Karamihan nito ay ipinapakita ng Health page. Ipinapakita rin ng Dispatch System ang eksaktong dahilan kapag hindi kayo maabot."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "\"address was not found (DNS)\"",
+      "tl": "\"address was not found (DNS)\""
+     },
+     "d": {
+      "en": "The subdomain has no DNS record yet. Add an A record (dispatchconnector → your server IP) where your domain's DNS is, and wait a few minutes.",
+      "tl": "Wala pang DNS record ang subdomain. Magdagdag ng A record (dispatchconnector → IP ng server ninyo) kung saan naka-DNS ang domain ninyo, at maghintay ng ilang minuto."
+     }
+    },
+    {
+     "t": {
+      "en": "\"certificate is not trusted\"",
+      "tl": "\"certificate is not trusted\""
+     },
+     "d": {
+      "en": "The browser may say \"secure\" but the chain is missing. Use Let's Encrypt on the subdomain, or add the CA bundle to your certificate in Plesk.",
+      "tl": "Puwedeng \"secure\" sa browser pero kulang ang chain. Gamitin ang Let's Encrypt sa subdomain, o idagdag ang CA bundle sa certificate ninyo sa Plesk."
+     }
+    },
+    {
+     "t": {
+      "en": "Permission missing",
+      "tl": "Kulang ang permiso"
+     },
+     "d": {
+      "en": "Health shows the exact GRANT line. Run it as the MySQL admin (Plesk → Databases → phpMyAdmin → SQL).",
+      "tl": "Ipinapakita ng Health ang eksaktong GRANT na linya. Patakbuhin ito bilang MySQL admin (Plesk → Databases → phpMyAdmin → SQL)."
+     },
+     "img": "help/c1-health.jpg",
+     "cap": {
+      "en": "Health shows each problem and what to do",
+      "tl": "Ipinapakita ng Health ang bawat problema at ang gagawin"
+     }
+    },
+    {
+     "t": {
+      "en": "Location code not the same",
+      "tl": "Hindi pareho ang location code"
+     },
+     "d": {
+      "en": "Every status is refused. Settings → Run setup again → step 4, pick the code Dispatch System uses for you.",
+      "tl": "Tatanggihan ang lahat ng status. Settings → Run setup again → hakbang 4, piliin ang code na ginagamit ng Dispatch System para sa inyo."
+     }
+    },
+    {
+     "t": {
+      "en": "Scheduled tasks are disabled",
+      "tl": "Naka-disable ang Scheduled tasks"
+     },
+     "d": {
+      "en": "Laravel Toolkit → Dashboard → Scheduled Tasks: ON. If it will not turn on: run config:clear in Artisan, or ask your host to allow cron for the site user.",
+      "tl": "Laravel Toolkit → Dashboard → Scheduled Tasks: ON. Kapag ayaw ma-on: patakbuhin ang config:clear sa Artisan, o hilingin sa host na payagan ang cron ng user ng site."
+     }
+    }
+   ]
+  },
+  {
+   "id": "safe",
+   "icon": "⑨",
+   "group": "fix",
+   "t": {
+    "en": "Safety: what it never does",
+    "tl": "Kaligtasan: ang hindi nito ginagawa"
+   },
+   "intro": {
+    "en": "Built to be safe for your data and your customers.",
+    "tl": "Ginawa para ligtas ang data at mga customer ninyo."
+   },
+   "steps": [
+    {
+     "t": {
+      "en": "Never changes your old data",
+      "tl": "Hindi binabago ang lumang data"
+     },
+     "d": {
+      "en": "No rename, turn off or delete of your statuses; no change to rows your staff typed.",
+      "tl": "Walang pagpapalit ng pangalan, pag-off o pagbura ng status ninyo; walang binabago sa mga row na tinype ng staff ninyo."
+     }
+    },
+    {
+     "t": {
+      "en": "Signed requests only",
+      "tl": "Pirmadong request lang"
+     },
+     "d": {
+      "en": "Every request carries the token and a signature with the time; a copy or an old request is refused.",
+      "tl": "May token at pirma na may oras ang bawat request; tinatanggihan ang kinopya o lumang request."
+     }
+    },
+    {
+     "t": {
+      "en": "Never share",
+      "tl": "Huwag kailanman ibigay"
+     },
+     "d": {
+      "en": "Your .env file, database passwords or the private SSH key. Nobody from Dispatch System will ask for them.",
+      "tl": "Ang .env file, password ng database, o ang private SSH key. Walang taga-Dispatch System na hihingi nito."
+     }
+    }
+   ]
+  }
+ ]
+}

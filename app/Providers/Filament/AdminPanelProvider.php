@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\AuditLogPage;
 use App\Filament\Pages\BoxLookupPage;
 use App\Filament\Pages\Health;
+use App\Filament\Pages\HelpPage;
 use App\Filament\Pages\PairingPage;
 use App\Filament\Pages\SettingsPage;
 use App\Filament\Pages\StatusMappingPage;
@@ -45,7 +46,9 @@ class AdminPanelProvider extends PanelProvider
                 'success' => Color::hex('#17895e'),
                 'danger' => Color::hex('#d64236'),
             ])
-            ->pages([Health::class, BoxLookupPage::class, AuditLogPage::class, StatusMappingPage::class, PairingPage::class, StoragePage::class, SettingsPage::class])
+            ->pages([Health::class, BoxLookupPage::class, AuditLogPage::class, StatusMappingPage::class, PairingPage::class, StoragePage::class, SettingsPage::class, HelpPage::class])
+            // C10: a "?" on each page opens the right part of the Help guide
+            ->renderHook(\Filament\View\PanelsRenderHook::PAGE_HEADER_ACTIONS_BEFORE, fn () => view('help.page-link'))
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

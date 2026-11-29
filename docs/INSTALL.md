@@ -1,5 +1,7 @@
 # Install the connector on a consolidator's server (Plesk) · no terminal
 
+> **Help inside the connector (English and Tagalog):** Admin → Help, or the "?" on each page. During the setup, "Need help? / Tulong" in each step opens the install part, before anyone can sign in.
+
 One connector per consolidator CMS. Server 1 has two (Forex Calgary and
 iCargoXpress Montreal), each on its own subdomain, with its own .env and SQLite.
 

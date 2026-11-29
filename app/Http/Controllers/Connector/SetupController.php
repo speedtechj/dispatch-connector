@@ -51,6 +51,26 @@ class SetupController extends Controller
     }
 
     /** GET /setup?step=N */
+    /** C10 · the install part of the Help guide (no sign-in yet: only while the setup is open). */
+    public function help(Request $request): View
+    {
+        $lang = \App\Connector\HelpGuide::lang($request->query('lang', (string) $request->session()->get('help_lang', 'tl')));
+        $request->session()->put('help_lang', $lang);
+        $only = \App\Connector\HelpGuide::SETUP;
+        $q = trim((string) $request->query('q', ''));
+        $found = \App\Connector\HelpGuide::sections($lang, $q, $only);
+        $cur = \App\Connector\HelpGuide::section((string) $request->query('sec', 'install'), $only) ?? \App\Connector\HelpGuide::section('install');
+        if ($q !== '' && $found && ! collect($found)->contains('id', $cur['id'])) {
+            $cur = $found[0];
+        }
+
+        return view('setup.help', ['g' => [
+            'lang' => $lang, 'q' => $q, 'cur' => $cur, 'found' => $found, 'next' => \App\Connector\HelpGuide::next($cur['id'], $only),
+            'ui' => \App\Connector\HelpGuide::ui($lang), 'groups' => \App\Connector\HelpGuide::groups(), 'setup' => true,
+            'url' => fn (array $p) => url('setup/help').'?'.http_build_query(array_filter(array_merge(['sec' => $cur['id'], 'lang' => $lang, 'q' => $q], $p), fn ($v) => $v !== '' && $v !== null)),
+        ]]);
+    }
+
     public function show(Request $request): View
     {
         $status = Setup::status();
